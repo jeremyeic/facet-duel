@@ -14,6 +14,7 @@ function startServer(){
       const parts = u.pathname.slice(6).split('/'), topic = parts[0];
       const T = topics[topic] = topics[topic] || {msgs:[], subs:new Set()};
       if (req.method === 'OPTIONS'){ res.setHeader('Access-Control-Allow-Methods', 'POST,GET'); res.end(); return; }
+      if (req.method === 'POST' && !topic){ let b = ''; req.on('data', c => b += c); req.on('end', () => { try { (srv.alerts = srv.alerts || []).push(JSON.parse(b)); res.end('{}'); } catch (e){ res.statusCode = 400; res.end('bad json'); } }); return; }
       if (req.method === 'POST'){ let b = ''; req.on('data', c => b += c); req.on('end', () => { const m = {id:'m' + (nextId++), time:Date.now() / 1000 | 0, event:'message', topic, message:b};
         T.msgs.push(m); srv.posts = (srv.posts || 0) + 1; for (const s of T.subs) s.write('data: ' + JSON.stringify(m) + '\n\n'); res.end(JSON.stringify(m)); }); return; }
       if (parts[1] === 'sse'){ res.writeHead(200, {'Content-Type':'text/event-stream', 'Cache-Control':'no-cache', 'Access-Control-Allow-Origin':'*'});

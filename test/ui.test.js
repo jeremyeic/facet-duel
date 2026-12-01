@@ -98,9 +98,20 @@ async function waitSame(a, b, label, ms = 8000){
     ok((await A.page.evaluate(() => window.__FD.S.names.B)) === 'Bob', 'host sees guest name');
     ok((await B.page.evaluate(() => window.__FD.S.names.A)) === 'Ann', 'guest sees host name');
     await clear(A.page); await clear(B.page);
+    // push alerts: Bob turns them on; Ann's phone learns his topic and alerts him when it becomes his turn
+    await B.page.click('[data-act=menu]'); await B.page.click('.sheet [data-act=alerts]'); await B.page.click('[data-act=talerts]');
+    const bKey = await B.page.evaluate(() => JSON.parse(localStorage.getItem('facet.prefs')).alertKey);
+    await A.page.waitForFunction(() => window.__FD.G.alert && window.__FD.G.alert.B, null, {timeout:8000});
+    ok((await A.page.evaluate(() => window.__FD.G.alert.B)) === bKey, 'host learned the guest alert topic');
+    await B.page.click('[data-act=testalert]'); await sleep(800);
+    ok((srv.alerts || []).some(x => x.topic === 'fda-' + bKey && /test/i.test(x.title)), 'test alert published to own topic');
+    await clear(B.page);
     let n = 0;
     const turnPage = async () => { const a = await st(A.page); const actor = await A.page.evaluate(() => window.__FD.E.actor(window.__FD.S)); return actor === a.mySeat ? A.page : B.page; };
     while (n < 40){ const p = await turnPage(); const m = await botMove(p); if (!m) break; n++; await waitSame(A.page, B.page, 'online move ' + n + ' ' + m.type); }
+    const turnAlerts = (srv.alerts || []).filter(x => x.topic === 'fda-' + bKey && /Your turn/.test(x.title));
+    ok(turnAlerts.length >= 3 && turnAlerts.every(x => /code /.test(x.message) && x.click), 'turn alerts sent to the guest: ' + turnAlerts.length);
+    ok(!(srv.alerts || []).some(x => x.topic !== 'fda-' + bKey), 'no alerts to the host (alerts off there)');
     // take-back by the player who just moved, then by the other player
     for (const who of ['mover', 'other']){
       const p = await turnPage(); await botMove(p); await waitSame(A.page, B.page, 'before undo');
