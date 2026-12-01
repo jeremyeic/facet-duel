@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Facet Duel">
-<meta name="build" content="20261201-1704-278a4338">
+<meta name="build" content="20261201-1747-b2a18a86">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -666,6 +666,7 @@ const msgJ = G => 'J' + G.gid + cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G, i, chk) => 'M' + G.gid + b36(i, 2) + G.moves[i] + chk;
 const msgX = (G, seat) => 'X' + G.gid + seat;
 const msgY = (G, seat) => 'Y' + G.gid + seat;
+const msgA = (G, seat, key) => 'A' + G.gid + seat + (key || '-');   // push-alert topic for that seat (9 chars) or '-' for off
 function parse(t){
   t = String(t || '').trim(); if (t.length < 7 || t.length > 16) return null;
   const type = t[0], gid = t.slice(1, 6); if (!/^[0-9a-z]{5}$/.test(gid)) return null;
@@ -674,9 +675,10 @@ function parse(t){
   if (type === 'J') return {type, gid, name:cleanName(rest) || 'Guest'};
   if (type === 'M'){ if (rest.length < 4) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36), code:rest.slice(2, -1), chk:rest.slice(-1)}; }
   if (type === 'X' || type === 'Y'){ if (!/^[AB]$/.test(rest)) return null; return {type, gid, seat:rest}; }
+  if (type === 'A'){ if (!/^[AB]([0-9a-z]{9}|-)$/.test(rest)) return null; return {type, gid, seat:rest[0], key:rest[1] === '-' ? null : rest.slice(1)}; }
   return null;
 }
-return {encode, decode, replay, check, shortHash, stateHash, newGid, cleanName, msgN, msgJ, msgM, msgX, msgY, parse, fnv};
+return {encode, decode, replay, check, shortHash, stateHash, newGid, cleanName, msgN, msgJ, msgM, msgX, msgY, msgA, parse, fnv};
 })();
 /*@@PROTO-END@@*/
 /*@@NET-BEGIN@@*/
@@ -728,8 +730,14 @@ const NET = (() => {
     }
     flushing = false; emit();
   }
+  // Push alert to a player's personal topic (they subscribe to it in the ntfy app). Best effort, retried once.
+  async function alert(key, o){
+    const body = JSON.stringify(Object.assign({topic:'fda-' + key}, o));
+    for (let k = 0; k < 2; k++){ try { const r = await fetch(BASE + '/', {method:'POST', body}); if (r.ok) return true; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
+    return false;
+  }
   addEventListener('online', () => flush());
-  return { connect, disconnect, publish, topicOf,
+  return { connect, disconnect, publish, topicOf, alert,
     set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; },
     get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return esGid; } };
 })();
@@ -879,7 +887,8 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- prefs (this device only) ----------
 const LS = {get(k, d){ try { const v = localStorage.getItem('facet.' + k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
             set(k, v){ try { localStorage.setItem('facet.' + k, JSON.stringify(v)); } catch (e){} }};
-const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, seen:{}}, LS.get('prefs', {}));
+const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seen:{}}, LS.get('prefs', {}));
+if (!prefs.alertKey){ const a = new Uint8Array(9); crypto.getRandomValues(a); prefs.alertKey = [...a].map(x => (x % 36).toString(36)).join(''); }
 const savePrefs = () => LS.set('prefs', prefs);
 savePrefs();
 
@@ -1284,6 +1293,7 @@ function sheetHTML(){
   else if (s.k === 'listen') h = listenSheet();
   else if (s.k === 'upgrade') h = upgradeSheet();
   else if (s.k === 'undo') h = undoSheet();
+  else if (s.k === 'alerts') h = alertsSheet();
   else if (s.k === 'confirm') h = `<h2 class="mar">${s.title}</h2><p>${s.text}</p><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button><button class="btn alt" data-act="close">Cancel</button></div>`;
   const back = s.back ? `<button class="pill ghost" data-act="back" style="margin-bottom:8px">← Back</button>` : '';
   return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${X}${back}${h}</div></div>`;
@@ -1363,6 +1373,14 @@ function goalsSheet(){
    <ul class="lines"><li>${ic('star')} <b>20 points</b> (cards plus patrons).</li><li>${ic('crown')} <b>10 crowns</b>.</li><li>${gem('r')} <b>10 points on cards of one colour</b>. Mimic cards count as the colour they copied. Patrons and colourless cards don’t count here.</li></ul>
    <table class="score"><tr><th></th><th>Points</th><th>Crowns</th><th>Best colour</th></tr>${row('A')}${row('B')}</table>`;
 }
+function alertsSheet(){
+  const t = 'fda-' + prefs.alertKey;
+  return `<h2 class="mar">Turn alerts</h2><p>Get a phone notification from the free <b>ntfy</b> app when the other phone hands you the turn, even with the game closed. Also when the game ends.</p>
+   <div class="row"><span><b>Alerts on this phone</b><br><small class="sub">Applies to all your two-phone games</small></span><button class="switch ${prefs.alerts ? 'on' : ''}" data-act="talerts" aria-label="Push alerts"></button></div>
+   <h3 class="mar">Set up once</h3><ol class="lines"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>In ntfy, tap <b>+</b> and subscribe to this topic on ntfy.sh:<div class="shash" style="margin-top:6px"><b style="font-size:17px;letter-spacing:.04em">${t}</b><button class="pill" data-act="copytopic">Copy</button></div></li><li>Tap <b>Send test alert</b> below to check it arrives.</li></ol>
+   <div class="actions"><a class="btn alt" href="ntfy://ntfy.sh/${t}" style="text-decoration:none">Open in the ntfy app</a><button class="btn main" data-act="testalert">Send test alert</button></div>
+   <p class="sub">The topic is random and private to this phone; anyone who knows it could send you alerts, so only share it through the game. Alerts are sent by the other player’s phone, so it needs internet at that moment (sound-only games included). None are sent in one-phone mode.</p>`;
+}
 function undoSheet(){
   const back = (S.moved || 0) > 0 ? S.turn : (() => { try { return JSON.parse(S.hist[S.hist.length - 1]).turn; } catch (e){ return S.turn; } })();
   return `<h2 class="mar">Take back?</h2><p>This rewinds to the start of <b>${nm(back)}’s</b> ${(S.moved || 0) > 0 ? 'current' : 'last'} turn. Everything done since is undone, including choices like patrons and snatches.</p>
@@ -1387,6 +1405,7 @@ function menuHTML(){
    <div class="row"><span>“Pass the phone” screen</span><button class="switch ${prefs.gate ? 'on' : ''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
    <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash ? 'on' : ''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
    <div class="row"><span>Turn recap<br><small class="sub">What changed for each player last turn</small></span><button class="switch ${prefs.recap ? 'on' : ''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
+   <div class="row"><span>Push alerts on this phone<br><small class="sub">ntfy app notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>
    <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
    ${net ? '' : `<h3 class="mar">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Player 1 name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Player 2 name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
    <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
@@ -1407,6 +1426,7 @@ function linkSheet(){
    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="stest" ${SND.started ? '' : 'disabled'}>Test speaker</button><button class="btn alt" data-act="resendsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Resend by sound</button></div>
    <button class="btn alt" style="width:100%;margin-top:8px" data-act="fullsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Send the whole game by sound</button>
    <p class="diag" id="diag">${esc(SND.diag(' · move #' + G.moves.length))}</p></details>` : ''}
+   <div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${nm(E.opp(G.mySeat || 'A'))}: ${(G.alert || {})[E.opp(G.mySeat || 'A')] ? 'on' : 'off'}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>
    <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
    <p class="sub">After a long break (the relay keeps moves ~12 hours), tap Resend everything on either phone.</p>`;
 }
@@ -1604,7 +1624,7 @@ function saveStore(){ if (G && S){ G.updated = Date.now(); summarize(G, S); } LS
 function decorate(N){ N.names = Object.assign({}, G.names); return N; }
 function makeGame(o){ const gid = o.gid || P.newGid();
   return Object.assign({created:Date.now(), updated:Date.now(), names:{A:'Player 1', B:'Player 2'}, moves:[], role:'local', hostSeat:null, mySeat:null, oneSeat:null, xAt:0, hadX:false,
-    net:{internet:false, sound:false}, joined:false, sentJnet:false, sentJsnd:false, exp:{}, buf:{}, warn:null, sndLast:[]}, o, {gid}); }
+    net:{internet:false, sound:false}, joined:false, sentJnet:false, sentJsnd:false, exp:{}, buf:{}, warn:null, sndLast:[], alert:{}}, o, {gid}); }
 function safeReplay(g){
   let s = E.newGame({gid:g.gid, a:g.names.A, b:g.names.B, created:g.created});
   for (let i = 0; i < g.moves.length; i++){ try { s = E.apply(s, P.decode(s, g.moves[i])); } catch (e){ g.moves.length = i; g.warn = 'Some moves couldn’t be played. Tap Resend on the other phone.'; break; } }
@@ -1616,6 +1636,7 @@ function openGame(gid){
   ui.home = false; ui.overSeen = S.phase === 'over' ? S.v : null; ui.lastFx = S.v; ui.gate = null; ui.recap = null; ui.sheet = null; ui.sel = []; ui.goldSel = null; ui.resFrom = null; ui.lastActor = E.actor(S); ui.turnBase = S;
   if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
   saveStore(); render();
+  if (prefs.alerts && isNet() && G.mySeat && G.net.internet && !G.sentA){ G.sentA = true; announceAlert(); saveStore(); }
 }
 function goHome(){ ui.home = true; ui.sheet = null; if (!ui.joining){ NET.disconnect(); if (SND.started) SND.stop(); } G = null; S = null; saveStore(); render(); }
 // ---------- local moves ----------
@@ -1624,11 +1645,34 @@ function act(a){
   if (a.type === 'undo') a.by = isNet() ? G.mySeat : null;
   let code, N;
   try { code = P.encode(S, a); N = E.apply(S, a); } catch (e){ toastNow('Not allowed', esc(e.message)); return; }
+  const before = S, base = ui.turnBase;
   G.moves.push(code); applied = G.moves.length; decorate(N);
   ui.sel = []; ui.goldSel = null; ui.resFrom = null;
   setState(N, true);
-  if (isNet()) sendMove(G.moves.length - 1);
+  if (isNet()){ sendMove(G.moves.length - 1); pushTurn(before, N, base); }
 }
+// ---------- push alerts (ntfy) ----------
+const siteURL = () => location.origin + location.pathname;
+const myKey = () => prefs.alerts ? prefs.alertKey : null;
+function pushTurn(P0, N, base){
+  if (!isNet() || G.oneSeat || !G.mySeat) return;
+  const o = E.opp(G.mySeat), key = (G.alert || {})[o]; if (!key) return;
+  const me = nm(G.mySeat).replace(/&[^;]+;/g, ''), code = G.gid;
+  if (N.phase === 'over' && P0.phase !== 'over'){
+    const w = N.winner, won = w.who === o;
+    NET.alert(key, {title: won ? 'You won Facet Duel!' : S.names[w.who] + ' won Facet Duel', message:(won ? 'You' : S.names[w.who]) + ' reached ' + (w.how === 'points' ? '20 points' : w.how === 'crowns' ? '10 crowns' : '10 points in ' + E.CN[w.c]) + '. Open the game for a rematch. (code ' + code + ')', tags:[won ? 'trophy' : 'gem'], click:siteURL(), priority:4});
+    return;
+  }
+  if (E.actor(N) !== o || E.actor(P0) === o) return;      // only when the turn just became theirs
+  const from = base && base.id === N.id ? base.v : P0.v - 1;
+  const lines = N.log.filter(l => l.v > from && l.w === G.mySeat).map(l => l.t).slice(-3);
+  const p = N.P[o], q = N.P[G.mySeat];
+  NET.alert(key, {title:'Your turn in Facet Duel', message:(lines.length ? S.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Score: you ' + E.points(p) + ' pts, ' + S.names[G.mySeat] + ' ' + E.points(q) + ' pts. (code ' + code + ')', tags:['gem'], click:siteURL(), priority:4});
+}
+// Tell the other phone where to reach this phone (or that alerts are off).
+function announceAlert(g){ g = g || G; if (!g || g.role === 'local' || !g.mySeat) return; const m = P.msgA(g, g.mySeat, myKey());
+  if (g.net.internet) NET.publish(g.gid, [m]); if (g.net.sound && SND.started && g === G) chirp([m]); }
+function testAlert(){ NET.alert(prefs.alertKey, {title:'Facet Duel test alert', message:'Alerts work! You will get one like this when it’s your turn in a two-phone game.', tags:['gem'], click:siteURL()}).then(ok => toastNow(ok ? 'Test alert sent' : 'Couldn’t reach ntfy.sh', ok ? 'Check your phone. If nothing arrived, make sure you subscribed to the topic in the ntfy app.' : 'This phone needs internet to send alerts.')); }
 function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
 function sendMove(i){
   const m = P.msgM(G, i, P.check(S));
@@ -1648,6 +1692,7 @@ function fullSync(){
   const h = hello(); if (!h) return [];
   const ch = checksOf(G), lines = [h]; G.moves.forEach((c, i) => lines.push(P.msgM(G, i, ch[i])));
   if (G.oneSeat) lines.push(P.msgX(G, G.oneSeat)); else if (G.hadX) lines.push(P.msgY(G, G.mySeat));
+  if (G.mySeat && (prefs.alerts || G.sentA)) lines.push(P.msgA(G, G.mySeat, myKey()));
   return lines;
 }
 function sendAll(lines){ if (!lines.length) return; if (G.net.internet) NET.publish(G.gid, lines); if (G.net.sound && SND.started) chirp(lines); }
@@ -1676,7 +1721,7 @@ function onText(text, via){
   }
   const cur = g === G; let changed = false, rewrite = false, newMoves = false;
   if (m.type === 'N'){ if (g.role === 'join' && !g.hostSeat){ applyN(g, m); changed = true; if (cur) toastNow('Connected', `Joined ${esc(m.name)}’s game.`); } }
-  else if (m.type === 'J'){ if (g.role === 'host'){ const s = E.opp(g.hostSeat); if (g.names[s] !== m.name || !g.joined){ const first = !g.joined; g.names[s] = m.name; g.joined = true; changed = true; if (first && cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); } } }
+  else if (m.type === 'J'){ if (g.role === 'host'){ const s = E.opp(g.hostSeat); if (g.names[s] !== m.name || !g.joined){ const first = !g.joined; g.names[s] = m.name; g.joined = true; changed = true; if (first && cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); if (first && prefs.alerts) announceAlert(g); } } }
   else if (m.type === 'M'){
     if (m.i < g.moves.length){ const mine = g.moves[m.i];
       if (mine === m.code){ /* already have it */ }
@@ -1690,10 +1735,12 @@ function onText(text, via){
   }
   else if (m.type === 'X'){ if (g.oneSeat !== m.seat){ g.oneSeat = m.seat; g.hadX = true; changed = true; if (cur && g.mySeat !== m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
   else if (m.type === 'Y'){ if (g.oneSeat){ g.oneSeat = null; changed = true; if (cur) toastNow('Two phones again', 'Normal turns resume.'); } }
+  else if (m.type === 'A'){ if (m.seat !== g.mySeat && (g.alert = g.alert || {})[m.seat] !== m.key){ g.alert[m.seat] = m.key; summarize(g); LS.set('games', games); if (cur){ renderLayer(); if (m.key) toastNow('Push alerts on', `${esc(g.names[m.seat])}’s phone will get an ntfy alert when it’s their turn.`); } } return; }
   if (!changed) return;
   if (cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games', games); }
 }
 function applyN(g, m){ g.hostSeat = m.hostSeat; g.mySeat = E.opp(m.hostSeat); g.names[m.hostSeat] = m.name; g.names[g.mySeat] = P.cleanName(myName) || 'Guest';
+  if (prefs.alerts) setTimeout(() => announceAlert(g), 400);
   if (g.net.internet && !g.sentJnet){ NET.publish(g.gid, [P.msgJ(g)]); g.sentJnet = true; } }
 function syncCurrent(rewrite, newMoves){
   let N = S, start = applied;
@@ -1726,7 +1773,7 @@ function hostGame(via){
   const hs = ui.hseat, g = makeGame({role:'host', hostSeat:hs, mySeat:hs, net:{internet:via !== 'sound', sound:via !== 'internet'}});
   g.names[hs] = myName || 'Host'; g.names[E.opp(hs)] = 'Guest';
   games[g.gid] = g; openGame(g.gid);
-  const n = P.msgN(g); if (g.net.internet) NET.publish(g.gid, [n]); if (g.net.sound && SND.started) chirp([n]);
+  const n = P.msgN(g), lines = [n].concat(prefs.alerts ? [P.msgA(g, g.mySeat, myKey())] : []); if (g.net.internet) NET.publish(g.gid, lines); if (g.net.sound && SND.started) chirp(lines);
   if (prefs.coach && !prefs.seen.primer){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); }
 }
 async function soundStartOrWarn(){ const ok = await SND.start(); if (!ok) toastNow('Sound didn’t start', esc(SND.err || 'Microphone unavailable.')); refreshLive(); return ok; }
@@ -1807,6 +1854,11 @@ document.addEventListener('click', ev => {
     case 'coachoff': prefs.coach = false; savePrefs(); render(); toastNow('Coach hidden', 'Turn it back on anytime from the menu.'); break;
     case 'pref': prefs[d.p] = !prefs[d.p]; savePrefs(); render(); break;
     case 'resettips': prefs.seen = {primer:1}; savePrefs(); toastNow('Tips reset', 'One-time rule tips will show again.'); break;
+    case 'alerts': openSheet({k:'alerts', back:ui.sheet && ['menu','link'].includes(ui.sheet.k) ? ui.sheet : null}); break;
+    case 'talerts': prefs.alerts = !prefs.alerts; savePrefs(); if (G && isNet()){ G.sentA = true; announceAlert(); saveStore(); } renderLayer();
+      toastNow(prefs.alerts ? 'Alerts on' : 'Alerts off', prefs.alerts ? 'Subscribe to your topic in ntfy, then send a test alert.' + (G && isNet() ? ' The other phone now knows how to reach you.' : '') : 'The other phone will stop sending you alerts.'); break;
+    case 'testalert': testAlert(); break;
+    case 'copytopic': try { navigator.clipboard.writeText('fda-' + prefs.alertKey).then(() => toastNow('Copied', 'Paste it into ntfy when subscribing.')); } catch (e){ toastNow('Topic', 'fda-' + prefs.alertKey); } break;
     case 'toastok': ui.toastQ.shift(); renderLayer(); break;
     case 'gateok': ui.gate = null; ui.recap = null; render(); break;
     case 'rename': { const A = P.cleanName($('#rnA').value) || 'Player 1', B = P.cleanName($('#rnB').value) || 'Player 2'; meta(g => { g.names = {A, B}; }); closeSheet(); break; }

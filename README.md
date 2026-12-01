@@ -31,4 +31,4 @@ break, tap *Resend everything* in the Connection menu.
 Everything lives in one file, `src/facet.src.html`, split into marked sections
 (`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` writes the site files (index.html, sw.js, manifest, icons, README) next to it.
 
-Build: 20261201-1704-278a4338
+Build: 20261201-1747-b2a18a86
