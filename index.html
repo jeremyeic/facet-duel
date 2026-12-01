@@ -704,7 +704,7 @@ const NET = (() => {
       d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet'); });
     };
   }
-  function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; emit(); }
+  function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; seen = new Set(); emit(); }
   // Batch lines into as few POSTs as possible (each up to ~3500 chars)
   function publish(gid, lines){
     let cur = [], len = 0;
