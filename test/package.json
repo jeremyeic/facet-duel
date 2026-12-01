@@ -1,0 +1,6 @@
+{
+  "name": "facet-duel-tests",
+  "private": true,
+  "scripts": {"test": "node engine.test.js && node ui.test.js && node sound.test.js"},
+  "devDependencies": {"ggwave": "0.4.0", "playwright": "1.63.0"}
+}

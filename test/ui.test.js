@@ -1,0 +1,162 @@
+// End-to-end tests through the real UI: pass-and-play full games, two phones online, mode switching,
+// take-back, upgrade one phone -> two phones, saved games after reopening, and zero console errors.
+const {startServer, newPhone, chromium} = require('./harness');
+const fs = require('fs'), os = require('os'), path = require('path');
+let fails = 0; const ok = (c, m) => { if (!c){ fails++; console.log('FAIL', m); } else if (process.env.V) console.log('ok', m); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let rs = 7; const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
+const pick = a => a[Math.floor(rnd() * a.length)];
+
+async function clear(page){
+  for (let k = 0; k < 8; k++){
+    let did = false;
+    for (const sel of ['.toast [data-act=toastok]', '.recap[data-act=recapok]', '[data-act=gateok]', '.scrim[data-act=scrim] .close']){
+      if (await page.$(sel)){ try { await page.click(sel, {timeout:1500}); did = true; } catch (e){} break; }
+    }
+    if (!did) break;
+  }
+}
+const st = page => page.evaluate(() => { const S = window.__FD.S, G = window.__FD.G; return S ? {phase:S.phase, turn:S.turn, v:S.v, moves:G.moves.length, hash:window.__FD.P.stateHash(S), mySeat:G.mySeat, oneSeat:G.oneSeat, role:G.role, warn:G.warn, over:S.phase === 'over'} : null; });
+// Choose a legal move (biased like a person would play) and perform it by clicking the UI.
+async function botMove(page, opts = {}){
+  await clear(page);
+  const info = await page.evaluate(() => { const {S, E} = window.__FD; return {L:E.legal(S), canUndo:E.canUndo(S), phase:S.phase, pend:S.pend[0] || null, golds:S.board.map((t, i) => t === 'y' ? i : -1).filter(i => i >= 0), turn:S.turn}; });
+  let L = info.L; if (!L.length) return null;
+  let m;
+  const by = t => L.filter(x => x.type === t);
+  const r = rnd();
+  if (opts.undo && info.canUndo && r < opts.undo) m = {type:'undo'};
+  else if (info.phase === 'pend') m = pick(L);
+  else if (by('buy').length && r < .7) m = pick(by('buy'));
+  else if (by('favor').length && r < .1) m = pick(by('favor'));
+  else if (by('refill').length && (r < .14 || L.every(x => x.type === 'refill'))) m = {type:'refill'};
+  else if (by('reserve').length && r < .25) m = pick(by('reserve'));
+  else if (by('take').length){ const t3 = by('take').filter(x => x.cells.length === 3); m = pick(t3.length && rnd() < .8 ? t3 : by('take')); }
+  else m = pick(L);
+  const c = async sel => { try { await page.click(sel, {timeout:4000}); } catch (e){ await clear(page); await page.click(sel, {timeout:8000}); } };
+  switch (m.type){
+    case 'take': for (const cell of m.cells) await c('#cell-' + cell); await c('.selbar [data-act=take]'); break;
+    case 'favor': await c('#cell-' + m.cell); await c('[data-act=usefavor]'); break;
+    case 'refill': await c('.trayhead [data-act=refill], .turnbar [data-act=refill]'); if (await page.$('[data-act=confirmok]')) await c('[data-act=confirmok]'); break;
+    case 'reserve': {
+      const viaGold = info.golds.length > 1 && rnd() < .5;
+      if (viaGold){ await c('#cell-' + m.gold); }
+      if (typeof m.from === 'string'){ await c('#deck-' + m.from[1]); }
+      else await c('#slot-' + m.from);
+      if (!viaGold){ await c('.sheet [data-act=reserve]'); if (info.golds.length > 1){ await clear(page); await c('#cell-' + m.gold); } }
+      break; }
+    case 'buy': {
+      if (typeof m.src === 'string') await c(`#res-${info.turn}-${m.src.slice(1)}`); else await c('#slot-' + m.src);
+      await c(m.col ? `.sheet [data-act=buy][data-col=${m.col}]` : '.sheet [data-act=buy]'); break; }
+    case 'gem': await c('#cell-' + m.cell); break;
+    case 'steal': await c(`[data-act=steal][data-t=${m.c}]`); break;
+    case 'royal': await c(`[data-act=royal][data-r="${m.r}"]`); break;
+    case 'discard': await c(`[data-act=discard][data-t=${m.c}]`); break;
+    case 'pass': await c('[data-act=pass]'); break;
+    case 'undo': await c((await page.$('.scrim.center [data-act=undo]')) ? '.scrim.center [data-act=undo]' : '.turnbar [data-act=undo]'); await c('[data-act=doundo]'); break;
+  }
+  return m;
+}
+async function waitSame(a, b, label, ms = 8000){
+  const t0 = Date.now(); let x, y;
+  while (Date.now() - t0 < ms){ x = await st(a); y = await st(b); if (x && y && x.moves === y.moves && x.hash === y.hash) return true; await sleep(80); }
+  ok(false, label + ' phones in sync: ' + JSON.stringify(x) + ' vs ' + JSON.stringify(y)); return false;
+}
+
+(async () => {
+  const srv = await startServer(); const browser = await chromium.launch(); const errors = [];
+  // ---------- 1. pass-and-play: full games through the UI, with take-backs
+  {
+    const {ctx, page} = await newPhone(browser, srv, 'local', errors);
+    await clear(page);
+    for (let game = 0; game < 3; game++){
+      await page.click('[data-act=local]'); await clear(page);
+      let n = 0, s;
+      while (n < 400){ s = await st(page); if (s.over) break; const m = await botMove(page, {undo:.04}); if (!m) break; n++;
+        const s2 = await st(page); ok(s2.v > s.v, `local game ${game}: move ${n} (${m.type}) applied`); if (s2.v === s.v){ await page.screenshot({path:`/tmp/stuck-${game}.png`}); break; } }
+      s = await st(page);
+      ok(s.over, `local game ${game} reached the end in ${n} moves`);
+      const win = await page.evaluate(() => { const {S, E} = window.__FD, w = S.winner, p = S.P[w.who]; return {how:w.how, pts:E.points(p), cr:E.crowns(p), col:E.bestColor(p).n, shown:document.querySelector('.banner h2')?.textContent || ''}; });
+      ok((win.how === 'points' && win.pts >= 20) || (win.how === 'crowns' && win.cr >= 10) || (win.how === 'color' && win.col >= 10), 'winner condition real ' + JSON.stringify(win));
+      ok(/wins!/.test(win.shown), 'final screen shows the winner: ' + win.shown);
+      if (game === 0) await page.screenshot({path:'/tmp/ui-over.png'});
+      await page.click('[data-act=closeover]');
+      await page.click('[data-act=menu]'); await page.click('[data-act=home]');
+    }
+    const list = await page.$$eval('.grow', els => els.length); ok(list >= 3, 'home lists saved games: ' + list);
+    await ctx.close();
+  }
+  // ---------- 2. two phones online: host + join, play, undo from both sides, one-phone switch and back
+  {
+    const A = await newPhone(browser, srv, 'A', errors), B = await newPhone(browser, srv, 'B', errors);
+    for (const p of [A.page, B.page]) await clear(p);
+    await A.page.fill('#myname', 'Ann'); await A.page.click('[data-act=hostnet]'); await clear(A.page);
+    const gid = await A.page.evaluate(() => window.__FD.G.gid);
+    await B.page.fill('#myname', 'Bob'); await B.page.click('[data-act=joinnet]'); await B.page.fill('#jcode', gid); await B.page.click('[data-act=joingo]');
+    await B.page.waitForFunction(() => window.__FD.G && window.__FD.G.mySeat, null, {timeout:8000});
+    await A.page.waitForFunction(() => window.__FD.G.joined, null, {timeout:8000});
+    ok((await A.page.evaluate(() => window.__FD.S.names.B)) === 'Bob', 'host sees guest name');
+    ok((await B.page.evaluate(() => window.__FD.S.names.A)) === 'Ann', 'guest sees host name');
+    await clear(A.page); await clear(B.page);
+    let n = 0;
+    const turnPage = async () => { const a = await st(A.page); const actor = await A.page.evaluate(() => window.__FD.E.actor(window.__FD.S)); return actor === a.mySeat ? A.page : B.page; };
+    while (n < 40){ const p = await turnPage(); const m = await botMove(p); if (!m) break; n++; await waitSame(A.page, B.page, 'online move ' + n + ' ' + m.type); }
+    // take-back by the player who just moved, then by the other player
+    for (const who of ['mover', 'other']){
+      const p = await turnPage(); await botMove(p); await waitSame(A.page, B.page, 'before undo');
+      const before = await st(A.page);
+      const q = who === 'mover' ? (p === A.page ? A.page : B.page) : (p === A.page ? B.page : A.page);
+      await clear(q);
+      if (await q.$('.turnbar [data-act=undo]')){ await q.click((await q.$('.scrim.center [data-act=undo]')) ? '.scrim.center [data-act=undo]' : '.turnbar [data-act=undo]'); await q.click('[data-act=doundo]'); }
+      else ok(false, 'undo button visible for ' + who);
+      await waitSame(A.page, B.page, 'after undo by ' + who);
+      const after = await st(A.page); ok(after.v > before.v && after.moves === before.moves + 1, 'undo synced (' + who + ')');
+    }
+    // one phone: A plays both sides; B watches read-only
+    await clear(A.page); await A.page.click('[data-act=menu]'); await A.page.click('[data-act=onephone]');
+    await B.page.waitForFunction(() => window.__FD.G.oneSeat, null, {timeout:8000});
+    ok(!(await B.page.evaluate(() => { const b = document.querySelector('.turnbar .msg'); return !b || !/Watching/.test(b.textContent); })), 'other phone shows watching live');
+    for (let k = 0; k < 8; k++){ const m = await botMove(A.page); if (!m) break; await clear(A.page); }
+    await waitSame(A.page, B.page, 'watching phone caught up');
+    await clear(A.page); await A.page.click('[data-act=menu]'); await A.page.click('[data-act=twophones]');
+    await B.page.waitForFunction(() => !window.__FD.G.oneSeat, null, {timeout:8000});
+    await waitSame(A.page, B.page, 'back to two phones');
+    // keep playing to the end
+    n = 0; while (n < 400){ const s = await st(A.page); if (s.over) break; const p = await turnPage(); const m = await botMove(p); if (!m) break; n++; await waitSame(A.page, B.page, 'online late move ' + n); }
+    ok((await st(A.page)).over && (await st(B.page)).over, 'online game finished on both phones');
+    // state check code equal + no warnings
+    const ha = await st(A.page), hb = await st(B.page); ok(ha.hash === hb.hash && !ha.warn && !hb.warn, 'game check codes match, no warnings');
+    // rematch: B gets an invite
+    await clear(A.page); await A.page.click('[data-act=closeover]').catch(() => {}); await A.page.click('[data-act=menu]'); await A.page.click('[data-act=askrematch]'); await A.page.click('[data-act=confirmok]');
+    await B.page.waitForSelector('[data-act=invjoin]', {timeout:8000}); await B.page.click('[data-act=invjoin]');
+    await B.page.waitForFunction(g => window.__FD.G.gid !== g && window.__FD.G.mySeat, gid, {timeout:8000});
+    await A.page.waitForFunction(() => window.__FD.G.joined, null, {timeout:8000});
+    ok((await A.page.evaluate(() => window.__FD.G.gid)) === (await B.page.evaluate(() => window.__FD.G.gid)), 'rematch joined');
+    await A.ctx.close(); await B.ctx.close();
+  }
+  // ---------- 3. upgrade a pass-and-play game to two phones; saved game survives a restart
+  {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fd-'));
+    const C = await newPhone(browser, srv, 'C', errors, {persistentDir:dir});
+    await clear(C.page); await C.page.click('[data-act=local]'); await clear(C.page);
+    for (let k = 0; k < 12; k++){ await botMove(C.page); }
+    const before = await st(C.page);
+    await C.ctx.close();
+    const C2 = await newPhone(browser, srv, 'C2', errors, {persistentDir:dir});
+    const after = await st(C2.page); ok(after && after.hash === before.hash && after.moves === before.moves, 'saved game reopened identically after restart');
+    await clear(C2.page); await C2.page.click('[data-act=menu]'); await C2.page.click('[data-act=upgrade]'); await C2.page.click('[data-act=upseat][data-s=B]'); await C2.page.click('[data-act=upgo]');
+    const gid = await C2.page.evaluate(() => window.__FD.G.gid);
+    const D = await newPhone(browser, srv, 'D', errors); await clear(D.page);
+    await D.page.click('[data-act=joinnet]'); await D.page.fill('#jcode', gid); await D.page.click('[data-act=joingo]');
+    await D.page.waitForFunction(() => window.__FD.G && window.__FD.G.mySeat, null, {timeout:8000});
+    await waitSame(C2.page, D.page, 'upgraded game caught up');
+    ok((await st(D.page)).mySeat === 'A' && (await st(C2.page)).mySeat === 'B', 'seats after upgrade');
+    for (let k = 0; k < 10; k++){ const p = (await C2.page.evaluate(() => window.__FD.E.actor(window.__FD.S))) === 'B' ? C2.page : D.page; await botMove(p); await waitSame(C2.page, D.page, 'upgraded move ' + k); }
+    await C2.ctx.close(); await D.ctx.close();
+  }
+  console.log('relay posts:', srv.posts);
+  if (errors.length){ fails += errors.length; console.log(errors.slice(0, 20).join('\n')); }
+  await browser.close(); srv.close();
+  console.log(fails ? `${fails} failures` : 'all UI tests passed');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
