@@ -18,6 +18,10 @@ async function clear(page){
 }
 const st = page => page.evaluate(() => { const S = window.__FD.S, G = window.__FD.G; return S ? {phase:S.phase, turn:S.turn, v:S.v, moves:G.moves.length, hash:window.__FD.P.stateHash(S), mySeat:G.mySeat, oneSeat:G.oneSeat, role:G.role, warn:G.warn, over:S.phase === 'over'} : null; });
 // Choose a legal move (biased like a person would play) and perform it by clicking the UI.
+// a pending choice (gem pick, steal, discard) can still be open after the last bot move; finish it before using the menu
+async function finishChoice(page){
+  for (let k = 0; k < 6 && (await page.$('.scrim.center')); k++){ if (!(await botMove(page))) break; await clear(page); }
+}
 async function botMove(page, opts = {}){
   await clear(page);
   const info = await page.evaluate(() => { const {S, E} = window.__FD; return {L:E.legal(S), canUndo:E.canUndo(S), phase:S.phase, pend:S.pend[0] || null, golds:S.board.map((t, i) => t === 'y' ? i : -1).filter(i => i >= 0), turn:S.turn}; });
@@ -53,7 +57,14 @@ async function botMove(page, opts = {}){
     case 'royal': await c(`[data-act=royal][data-r="${m.r}"]`); break;
     case 'discard': await c(`[data-act=discard][data-t=${m.c}]`); break;
     case 'pass': await c('[data-act=pass]'); break;
-    case 'undo': await c((await page.$('.scrim.center [data-act=undo]')) ? '.scrim.center [data-act=undo]' : '.turnbar [data-act=undo]'); await c('[data-act=doundo]'); break;
+    case 'undo': {
+      // the confirm sheet can be dismissed by clear() if the first tap misses; retry the whole take-back once
+      const v0 = await page.evaluate(() => window.__FD.S.v);
+      for (let k = 0; k < 2; k++){
+        await c((await page.$('.scrim.center [data-act=undo]')) ? '.scrim.center [data-act=undo]' : '.turnbar [data-act=undo]'); await c('[data-act=doundo]');
+        try { await page.waitForFunction(v => window.__FD.S.v > v, v0, {timeout:3000}); break; } catch (e){ await clear(page); }
+      }
+      break; }
   }
   return m;
 }
@@ -124,12 +135,15 @@ async function waitSame(a, b, label, ms = 8000){
       const after = await st(A.page); ok(after.v > before.v && after.moves === before.moves + 1, 'undo synced (' + who + ')');
     }
     // one phone: A plays both sides; B watches read-only
-    await clear(A.page); await A.page.click('[data-act=menu]'); await A.page.click('[data-act=onephone]');
+    await clear(A.page); await finishChoice(A.page); await A.page.click('[data-act=menu]'); await A.page.click('[data-act=onephone]');
     await B.page.waitForFunction(() => window.__FD.G.oneSeat, null, {timeout:8000});
     ok(!(await B.page.evaluate(() => { const b = document.querySelector('.turnbar .msg'); return !b || !/Watching/.test(b.textContent); })), 'other phone shows watching live');
     for (let k = 0; k < 8; k++){ const m = await botMove(A.page); if (!m) break; await clear(A.page); }
     await waitSame(A.page, B.page, 'watching phone caught up');
-    await clear(A.page); await A.page.click('[data-act=menu]'); await A.page.click('[data-act=twophones]');
+    await clear(A.page);
+    await finishChoice(A.page);
+    await waitSame(A.page, B.page, 'choice finished');
+    await A.page.click('[data-act=menu]'); await A.page.click('[data-act=twophones]');
     await B.page.waitForFunction(() => !window.__FD.G.oneSeat, null, {timeout:8000});
     await waitSame(A.page, B.page, 'back to two phones');
     // keep playing to the end
@@ -155,7 +169,7 @@ async function waitSame(a, b, label, ms = 8000){
     await C.ctx.close();
     const C2 = await newPhone(browser, srv, 'C2', errors, {persistentDir:dir});
     const after = await st(C2.page); ok(after && after.hash === before.hash && after.moves === before.moves, 'saved game reopened identically after restart');
-    await clear(C2.page); await C2.page.click('[data-act=menu]'); await C2.page.click('[data-act=upgrade]'); await C2.page.click('[data-act=upseat][data-s=B]'); await C2.page.click('[data-act=upgo]');
+    await clear(C2.page); await finishChoice(C2.page); await C2.page.click('[data-act=menu]'); await C2.page.click('[data-act=upgrade]'); await C2.page.click('[data-act=upseat][data-s=B]'); await C2.page.click('[data-act=upgo]');
     const gid = await C2.page.evaluate(() => window.__FD.G.gid);
     const D = await newPhone(browser, srv, 'D', errors); await clear(D.page);
     await D.page.click('[data-act=joinnet]'); await D.page.fill('#jcode', gid); await D.page.click('[data-act=joingo]');
