@@ -165,6 +165,26 @@ async function waitSame(a, b, label, ms = 8000){
     for (let k = 0; k < 10; k++){ const p = (await C2.page.evaluate(() => window.__FD.E.actor(window.__FD.S))) === 'B' ? C2.page : D.page; await botMove(p); await waitSame(C2.page, D.page, 'upgraded move ' + k); }
     await C2.ctx.close(); await D.ctx.close();
   }
+  // ---------- 4. turn alerts from the home screen persist across restarts and reach new games
+  {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fda-'));
+    const H = await newPhone(browser, srv, 'H', errors, {persistentDir:dir}); await clear(H.page);
+    ok(/off/.test(await H.page.textContent('#homealerts')), 'home shows turn alerts off');
+    await H.page.click('#homealerts'); await H.page.click('[data-act=talerts]'); await clear(H.page);
+    ok(/on/.test(await H.page.textContent('#homealerts')), 'home shows turn alerts on after toggling');
+    const key = await H.page.evaluate(() => JSON.parse(localStorage.getItem('facet.prefs')).alertKey);
+    await H.ctx.close();
+    const H2 = await newPhone(browser, srv, 'H2', errors, {persistentDir:dir}); await clear(H2.page);
+    ok(/on/.test(await H2.page.textContent('#homealerts')), 'alerts setting survives a restart');
+    ok((await H2.page.evaluate(() => JSON.parse(localStorage.getItem('facet.prefs')).alertKey)) === key, 'same topic after restart');
+    await H2.page.click('[data-act=hostnet]'); await clear(H2.page);
+    const gid = await H2.page.evaluate(() => window.__FD.G.gid);
+    const J = await newPhone(browser, srv, 'J', errors); await clear(J.page);
+    await J.page.click('[data-act=joinnet]'); await J.page.fill('#jcode', gid); await J.page.click('[data-act=joingo]');
+    await J.page.waitForFunction(() => window.__FD.G && window.__FD.G.alert && window.__FD.G.alert.A, null, {timeout:8000}).catch(() => {});
+    ok((await J.page.evaluate(() => (window.__FD.G.alert || {}).A)) === key, 'a brand-new game learns the host alert topic');
+    await H2.ctx.close(); await J.ctx.close();
+  }
   console.log('relay posts:', srv.posts);
   if (errors.length){ fails += errors.length; console.log(errors.slice(0, 20).join('\n')); }
   await browser.close(); srv.close();
