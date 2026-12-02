@@ -185,6 +185,44 @@ async function waitSame(a, b, label, ms = 8000){
     ok((await J.page.evaluate(() => (window.__FD.G.alert || {}).A)) === key, 'a brand-new game learns the host alert topic');
     await H2.ctx.close(); await J.ctx.close();
   }
+  // ---------- 5. alert link opens the game in another browser, catches up quietly, both copies stay in step
+  {
+    const dirD = fs.mkdtempSync(path.join(os.tmpdir(), 'fdd-'));
+    const C = await newPhone(browser, srv, 'C5', errors); await clear(C.page);
+    await C.page.fill('#myname', 'Cat'); await C.page.click('[data-act=hostnet]'); await clear(C.page);
+    const gid = await C.page.evaluate(() => window.__FD.G.gid);
+    let D = await newPhone(browser, srv, 'D5', errors, {persistentDir:dirD}); await clear(D.page);
+    await D.page.fill('#myname', 'Dan'); await D.page.click('[data-act=joinnet]'); await D.page.fill('#jcode', gid); await D.page.click('[data-act=joingo]');
+    await D.page.waitForFunction(() => window.__FD.G && window.__FD.G.mySeat, null, {timeout:8000});
+    await D.page.click('[data-act=menu]'); await D.page.click('.sheet [data-act=alerts]'); await D.page.click('[data-act=talerts]'); await clear(D.page);
+    await C.page.waitForFunction(() => window.__FD.G.alert && window.__FD.G.alert.B, null, {timeout:8000});
+    const actorPage = async () => (await C.page.evaluate(() => window.__FD.E.actor(window.__FD.S))) === 'A' ? C.page : D.page;
+    for (let k = 0; k < 10; k++){ const p = await actorPage(); await botMove(p); await waitSame(C.page, D.page, 'link setup move ' + k); }
+    const dKey = await D.page.evaluate(() => JSON.parse(localStorage.getItem('facet.prefs')).alertKey);
+    const al = (srv.alerts || []).filter(x => x.topic === 'fda-' + dKey && /Your turn/.test(x.title)).pop();
+    ok(al && /[?&]g=/.test(al.click) && /[?&]s=B/.test(al.click) && /[?&]h=A/.test(al.click) && /a=Cat/.test(al.click) && /b=Dan/.test(al.click), 'alert link carries code, seat, host and names: ' + (al && al.click));
+    // open the link in a different browser (separate storage), like tapping the notification
+    const E5 = await chromium.launch(); const errsBefore = errors.length;
+    const Ectx = await E5.newContext({viewport:{width:390, height:844}, isMobile:true, hasTouch:true}); await require('./harness').setupContext(Ectx, srv);
+    const Ep = await Ectx.newPage(); require('./harness').watchErrors(Ep, 'E5', errors);
+    await Ep.goto(al.click); await Ep.waitForFunction(() => window.__FD && window.__FD.G);
+    await waitSame(C.page, Ep, 'link copy caught up');
+    const eInfo = await Ep.evaluate(() => ({seat:window.__FD.G.mySeat, role:window.__FD.G.role, names:window.__FD.S.names, url:location.search, recap:!!document.querySelector('.recap'), splash:!!document.querySelector('.splash,.confetti')}));
+    ok(eInfo.seat === 'B' && eInfo.role === 'join' && eInfo.names.A === 'Cat' && eInfo.names.B === 'Dan' && eInfo.url === '', 'link copy rebuilt the game for the right seat: ' + JSON.stringify(eInfo));
+    ok(!eInfo.recap && !eInfo.splash, 'catch-up was quiet (no recap or splash)');
+    // close the Home Screen copy, keep playing from the link copy
+    await D.ctx.close();
+    for (let k = 0; k < 6; k++){ const p = (await C.page.evaluate(() => window.__FD.E.actor(window.__FD.S))) === 'A' ? C.page : Ep; await botMove(p); await waitSame(C.page, Ep, 'link copy move ' + k); }
+    D = await newPhone(browser, srv, 'D5b', errors, {persistentDir:dirD});
+    await waitSame(C.page, D.page, 'Home Screen copy caught up on reopening');
+    // relay forgot everything (12-hour expiry): a brand-new browser asks the host to resend
+    await D.ctx.close(); srv.clearRelay();
+    const Fctx = await E5.newContext({viewport:{width:390, height:844}, isMobile:true, hasTouch:true}); await require('./harness').setupContext(Fctx, srv);
+    const Fp = await Fctx.newPage(); require('./harness').watchErrors(Fp, 'F5', errors);
+    await Fp.goto(al.click); await Fp.waitForFunction(() => window.__FD && window.__FD.G);
+    await waitSame(C.page, Fp, 'fresh browser recovered moves after relay expiry', 12000);
+    await E5.close(); await C.ctx.close();
+  }
   console.log('relay posts:', srv.posts);
   if (errors.length){ fails += errors.length; console.log(errors.slice(0, 20).join('\n')); }
   await browser.close(); srv.close();

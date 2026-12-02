@@ -28,6 +28,7 @@ function startServer(){
     if (!f.startsWith(ROOT) || !fs.existsSync(f)){ res.statusCode = 404; res.end('nf'); return; }
     res.setHeader('Content-Type', types[path.extname(f)] || 'application/octet-stream'); res.end(fs.readFileSync(f));
   });
+  srv.topics = topics; srv.clearRelay = () => { for (const k in topics) topics[k].msgs = []; };   // simulate the relay's 12-hour expiry
   return new Promise(r => srv.listen(0, () => { srv.url = 'http://127.0.0.1:' + srv.address().port + '/'; r(srv); }));
 }
 // Route CDN + relay to local copies; collect console errors.
