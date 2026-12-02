@@ -915,6 +915,7 @@ const IC = {
   mimic:'<defs><linearGradient id="mimg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6fd6"/><stop offset=".33" stop-color="#1d9a62"/><stop offset=".66" stop-color="#efbf45"/><stop offset="1" stop-color="#d6334c"/></linearGradient></defs><path d="M12 2l9 6v8l-9 6-9-6V8z" fill="url(#mimg)" stroke="#2a1a22" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 2v20M3 8l18 8M21 8L3 16" stroke="rgba(255,255,255,.55)" stroke-width="1"/>',
   bag:'<path d="M8 7c-3 2-5 6-5 9 0 3 3 5 9 5s9-2 9-5c0-3-2-7-5-9z" fill="#7b4bb3" stroke="#f3dc9f" stroke-width="1.3"/><path d="M8 7l1.5-3h5L16 7z" fill="#5c2a66" stroke="#f3dc9f" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.5 7.5h9" stroke="#efbf45" stroke-width="2" stroke-linecap="round"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
   eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'
 };
 const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -1192,7 +1193,7 @@ function homeHTML(){
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd ? '<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>' : ''}</div>
     ${ui.joinBox ? `<div class="joinbox"><label for="jcode">Game code from the other phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn gold" data-act="joingo" style="flex:none">Join</button></div></div>` : ''}
-    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button></div>
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button><button class="btn alt" data-act="alerts" id="homealerts">${ic('bell')} Turn alerts: ${prefs.alerts ? 'on' : 'off'}<small>${prefs.alerts ? 'ntfy push when it’s your turn, in every two-phone game' : 'Get an ntfy push when it’s your turn'}</small></button></div>
     <details class="adv"><summary>Options</summary>
      <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat === 'A' ? 'on' : ''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat === 'B' ? 'on' : ''}">Player 2</button></div>
      <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2', 'Player 2'))}" autocomplete="off">
@@ -1636,7 +1637,7 @@ function openGame(gid){
   ui.home = false; ui.overSeen = S.phase === 'over' ? S.v : null; ui.lastFx = S.v; ui.gate = null; ui.recap = null; ui.sheet = null; ui.sel = []; ui.goldSel = null; ui.resFrom = null; ui.lastActor = E.actor(S); ui.turnBase = S;
   if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
   saveStore(); render();
-  if (prefs.alerts && isNet() && G.mySeat && G.net.internet && !G.sentA){ G.sentA = true; announceAlert(); saveStore(); }
+  if (isNet() && G.mySeat && (G.sentA || '-') !== (myKey() || '-')){ announceAlert(); saveStore(); }
 }
 function goHome(){ ui.home = true; ui.sheet = null; if (!ui.joining){ NET.disconnect(); if (SND.started) SND.stop(); } G = null; S = null; saveStore(); render(); }
 // ---------- local moves ----------
@@ -1670,7 +1671,7 @@ function pushTurn(P0, N, base){
   NET.alert(key, {title:'Your turn in Facet Duel', message:(lines.length ? S.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Score: you ' + E.points(p) + ' pts, ' + S.names[G.mySeat] + ' ' + E.points(q) + ' pts. (code ' + code + ')', tags:['gem'], click:siteURL(), priority:4});
 }
 // Tell the other phone where to reach this phone (or that alerts are off).
-function announceAlert(g){ g = g || G; if (!g || g.role === 'local' || !g.mySeat) return; const m = P.msgA(g, g.mySeat, myKey());
+function announceAlert(g){ g = g || G; if (!g || g.role === 'local' || !g.mySeat) return; const m = P.msgA(g, g.mySeat, myKey()); g.sentA = myKey() || '-';
   if (g.net.internet) NET.publish(g.gid, [m]); if (g.net.sound && SND.started && g === G) chirp([m]); }
 function testAlert(){ NET.alert(prefs.alertKey, {title:'Facet Duel test alert', message:'Alerts work! You will get one like this when it’s your turn in a two-phone game.', tags:['gem'], click:siteURL()}).then(ok => toastNow(ok ? 'Test alert sent' : 'Couldn’t reach ntfy.sh', ok ? 'Check your phone. If nothing arrived, make sure you subscribed to the topic in the ntfy app.' : 'This phone needs internet to send alerts.')); }
 function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
@@ -1855,8 +1856,8 @@ document.addEventListener('click', ev => {
     case 'pref': prefs[d.p] = !prefs[d.p]; savePrefs(); render(); break;
     case 'resettips': prefs.seen = {primer:1}; savePrefs(); toastNow('Tips reset', 'One-time rule tips will show again.'); break;
     case 'alerts': openSheet({k:'alerts', back:ui.sheet && ['menu','link'].includes(ui.sheet.k) ? ui.sheet : null}); break;
-    case 'talerts': prefs.alerts = !prefs.alerts; savePrefs(); if (G && isNet()){ G.sentA = true; announceAlert(); saveStore(); } renderLayer();
-      toastNow(prefs.alerts ? 'Alerts on' : 'Alerts off', prefs.alerts ? 'Subscribe to your topic in ntfy, then send a test alert.' + (G && isNet() ? ' The other phone now knows how to reach you.' : '') : 'The other phone will stop sending you alerts.'); break;
+    case 'talerts': prefs.alerts = !prefs.alerts; savePrefs(); if (G && isNet() && !ui.home){ announceAlert(); saveStore(); } if (ui.home) render(); else renderLayer();
+      toastNow(prefs.alerts ? 'Alerts on' : 'Alerts off', prefs.alerts ? 'Subscribe to your topic in ntfy, then send a test alert.' + (G && isNet() && !ui.home ? ' The other phone now knows how to reach you.' : ' Your two-phone games pick this up automatically.') : 'The other phone will stop sending you alerts.'); break;
     case 'testalert': testAlert(); break;
     case 'copytopic': try { navigator.clipboard.writeText('fda-' + prefs.alertKey).then(() => toastNow('Copied', 'Paste it into ntfy when subscribing.')); } catch (e){ toastNow('Topic', 'fda-' + prefs.alertKey); } break;
     case 'toastok': ui.toastQ.shift(); renderLayer(); break;
