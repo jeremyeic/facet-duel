@@ -132,9 +132,9 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 /* gem tray (board) */
 .trayhead{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 4px;gap:8px}
 .trayhead h2{margin:0;font-size:19px;color:var(--brass2)}
-.tray{width:min(100%,360px);margin:0 auto;aspect-ratio:1;padding:10px;border-radius:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;
+.tray{width:min(100%,360px);margin:0 auto;aspect-ratio:1;padding:10px;border-radius:18px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;
  background:radial-gradient(circle at 50% 40%,#5a2266,#2c0f35);box-shadow:inset 0 0 0 3px var(--brass),inset 0 0 0 6px #3a1545,inset 0 0 30px rgba(0,0,0,.6),0 8px 24px rgba(0,0,0,.45);position:relative}
-.cell{border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(0,0,0,.45),rgba(0,0,0,.15) 70%);box-shadow:inset 0 2px 4px rgba(0,0,0,.5);position:relative}
+.cell{border-radius:50%;width:100%;height:100%;min-height:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(0,0,0,.45),rgba(0,0,0,.15) 70%);box-shadow:inset 0 2px 4px rgba(0,0,0,.5);position:relative}
 .cell svg.gem{width:84%;height:84%;transition:transform .15s;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
 .cell.sel svg.gem{transform:translateY(-4px) scale(1.12)}
 .cell.sel::after{content:"";position:absolute;inset:-3px;border-radius:50%;box-shadow:0 0 0 3px var(--brass2),0 0 16px var(--brass2)}
@@ -666,6 +666,7 @@ const msgJ = G => 'J' + G.gid + cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G, i, chk) => 'M' + G.gid + b36(i, 2) + G.moves[i] + chk;
 const msgX = (G, seat) => 'X' + G.gid + seat;
 const msgY = (G, seat) => 'Y' + G.gid + seat;
+const msgR = (G, i) => 'R' + G.gid + b36(i, 2) + Math.random().toString(36).slice(2, 5).padEnd(3, '0');   // catch-up request from index i (random tag so it never looks like our own echo)
 const msgA = (G, seat, key) => 'A' + G.gid + seat + (key || '-');   // push-alert topic for that seat (9 chars) or '-' for off
 function parse(t){
   t = String(t || '').trim(); if (t.length < 7 || t.length > 16) return null;
@@ -675,10 +676,11 @@ function parse(t){
   if (type === 'J') return {type, gid, name:cleanName(rest) || 'Guest'};
   if (type === 'M'){ if (rest.length < 4) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36), code:rest.slice(2, -1), chk:rest.slice(-1)}; }
   if (type === 'X' || type === 'Y'){ if (!/^[AB]$/.test(rest)) return null; return {type, gid, seat:rest}; }
+  if (type === 'R'){ if (!/^[0-9a-z]{2}([0-9a-z]{3})?$/.test(rest)) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36)}; }
   if (type === 'A'){ if (!/^[AB]([0-9a-z]{9}|-)$/.test(rest)) return null; return {type, gid, seat:rest[0], key:rest[1] === '-' ? null : rest.slice(1)}; }
   return null;
 }
-return {encode, decode, replay, check, shortHash, stateHash, newGid, cleanName, msgN, msgJ, msgM, msgX, msgY, msgA, parse, fnv};
+return {encode, decode, replay, check, shortHash, stateHash, newGid, cleanName, msgN, msgJ, msgM, msgX, msgY, msgA, msgR, parse, fnv};
 })();
 /*@@PROTO-END@@*/
 /*@@NET-BEGIN@@*/
@@ -703,7 +705,7 @@ const NET = (() => {
       if (d.id) { if (seen.has(d.id)) return; seen.add(d.id); }
       if (sent.has(d.message)) return;              // our own echo
       if (status !== 'online') { status = 'online'; emit(); }
-      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet'); });
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
     };
   }
   function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; seen = new Set(); emit(); }
@@ -1588,15 +1590,16 @@ let toastTimer = null;
 function toastNow(t, p){ ui.toastQ.push({t, p}); renderLayer(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toastQ.shift(); renderLayer(); }, 3500); }
 
 // ---------- state changes & sync ----------
-function setState(N, local){
+function setState(N, local, quiet){
   const Pv = S; const pa = Pv && Pv.id === N.id ? E.actor(Pv) : null;
   S = N; saveStore();
   const na = E.actor(S);
-  if (!local && prefs.flash && Pv && Pv.id === N.id && isNet() && G.mySeat && !G.oneSeat && na === G.mySeat && pa !== G.mySeat && S.phase !== 'over') turnFlash();
+  if (!local && !quiet && prefs.flash && Pv && Pv.id === N.id && isNet() && G.mySeat && !G.oneSeat && na === G.mySeat && pa !== G.mySeat && S.phase !== 'over') turnFlash();
   const turnChanged = Pv && Pv.id === N.id && (N.turnNo !== Pv.turnNo || N.phase === 'over');
   const undone = (S.fx || []).some(f => f.k === 'undo');
   if (local && G.role === 'local' || (local && G.oneSeat === G.mySeat && isNet())) { if (prefs.flip && prefs.gate && pa && na && na !== pa && S.phase !== 'over') ui.gate = na; }
-  if (undone || !Pv || Pv.id !== S.id){ ui.recap = null; ui.turnBase = S; }
+  if (quiet){ ui.turnBase = S; }
+  else if (undone || !Pv || Pv.id !== S.id){ ui.recap = null; ui.turnBase = S; }
   else if (turnChanged){
     const showIt = !local || !isNet() || G.oneSeat === G.mySeat;
     if (prefs.recap && showIt){ const r = computeRecap(ui.turnBase, S); if (r && r.players.some(p => p.chips.length)){ ui.recap = r; clearTimeout(recapTimer); recapTimer = setTimeout(() => { if (ui.recap === r && !ui.gate){ ui.recap = null; renderLayer(); } }, RM ? 7000 : 6000); } }
@@ -1610,7 +1613,7 @@ function setState(N, local){
   if (ui.goldSel != null && S.board[ui.goldSel] !== 'y') ui.goldSel = null;
   if (ui.sheet && ['card','deck'].includes(ui.sheet.k)) ui.sheet = null;
   if (S.phase !== 'pend') ui.peek = false;
-  render(Pv);
+  render(quiet ? null : Pv);
   if (S.phase === 'over' && ui.overSeen !== S.v) setTimeout(countUp, 60);
 }
 // ---------- store ----------
@@ -1635,8 +1638,10 @@ function openGame(gid){
   G = games[gid]; if (!G) return;
   S = decorate(safeReplay(G)); applied = G.moves.length;
   ui.home = false; ui.overSeen = S.phase === 'over' ? S.v : null; ui.lastFx = S.v; ui.gate = null; ui.recap = null; ui.sheet = null; ui.sel = []; ui.goldSel = null; ui.resFrom = null; ui.lastActor = E.actor(S); ui.turnBase = S;
+  ui.quietUntil = Date.now() + 5000;      // moves replayed from the relay right after opening apply silently
   if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
   saveStore(); render();
+  if (G.net.internet && G.mySeat){ NET.publish(G.gid, [P.msgR(G, G.moves.length)]); }
   if (isNet() && G.mySeat && (G.sentA || '-') !== (myKey() || '-')){ announceAlert(); saveStore(); }
 }
 function goHome(){ ui.home = true; ui.sheet = null; if (!ui.joining){ NET.disconnect(); if (SND.started) SND.stop(); } G = null; S = null; saveStore(); render(); }
@@ -1654,6 +1659,8 @@ function act(a){
 }
 // ---------- push alerts (ntfy) ----------
 const siteURL = () => location.origin + location.pathname;
+// Link that rebuilds this game for that seat in any browser (the ntfy app opens links in the default browser, not the Home Screen app).
+const gameURL = (g, seat) => siteURL() + '?g=' + g.gid + '&s=' + seat + '&h=' + g.hostSeat + '&a=' + encodeURIComponent(g.names.A) + '&b=' + encodeURIComponent(g.names.B);
 const myKey = () => prefs.alerts ? prefs.alertKey : null;
 function pushTurn(P0, N, base){
   if (!isNet() || G.oneSeat || !G.mySeat) return;
@@ -1661,14 +1668,14 @@ function pushTurn(P0, N, base){
   const me = nm(G.mySeat).replace(/&[^;]+;/g, ''), code = G.gid;
   if (N.phase === 'over' && P0.phase !== 'over'){
     const w = N.winner, won = w.who === o;
-    NET.alert(key, {title: won ? 'You won Facet Duel!' : S.names[w.who] + ' won Facet Duel', message:(won ? 'You' : S.names[w.who]) + ' reached ' + (w.how === 'points' ? '20 points' : w.how === 'crowns' ? '10 crowns' : '10 points in ' + E.CN[w.c]) + '. Open the game for a rematch. (code ' + code + ')', tags:[won ? 'trophy' : 'gem'], click:siteURL(), priority:4});
+    NET.alert(key, {title: won ? 'You won Facet Duel!' : S.names[w.who] + ' won Facet Duel', message:(won ? 'You' : S.names[w.who]) + ' reached ' + (w.how === 'points' ? '20 points' : w.how === 'crowns' ? '10 crowns' : '10 points in ' + E.CN[w.c]) + '. Open the game for a rematch. (code ' + code + ')', tags:[won ? 'trophy' : 'gem'], click:gameURL(G, o), priority:4});
     return;
   }
   if (E.actor(N) !== o || E.actor(P0) === o) return;      // only when the turn just became theirs
   const from = base && base.id === N.id ? base.v : P0.v - 1;
   const lines = N.log.filter(l => l.v > from && l.w === G.mySeat).map(l => l.t).slice(-3);
   const p = N.P[o], q = N.P[G.mySeat];
-  NET.alert(key, {title:'Your turn in Facet Duel', message:(lines.length ? S.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Score: you ' + E.points(p) + ' pts, ' + S.names[G.mySeat] + ' ' + E.points(q) + ' pts. (code ' + code + ')', tags:['gem'], click:siteURL(), priority:4});
+  NET.alert(key, {title:'Your turn in Facet Duel', message:(lines.length ? S.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Score: you ' + E.points(p) + ' pts, ' + S.names[G.mySeat] + ' ' + E.points(q) + ' pts. (code ' + code + ')', tags:['gem'], click:gameURL(G, o), priority:4});
 }
 // Tell the other phone where to reach this phone (or that alerts are off).
 function announceAlert(g){ g = g || G; if (!g || g.role === 'local' || !g.mySeat) return; const m = P.msgA(g, g.mySeat, myKey()); g.sentA = myKey() || '-';
@@ -1711,7 +1718,7 @@ function resend(){
   toastNow(did.length ? 'Resent' : 'Nothing to resend with', did.length ? `Sent again by ${did.join(' and ')}.` : 'Turn on internet or sound in Connection settings.');
 }
 // ---------- incoming ----------
-function onText(text, via){
+function onText(text, via, time){
   const m = P.parse(text); if (!m) return;
   let g = games[m.gid];
   if (!g){
@@ -1721,6 +1728,14 @@ function onText(text, via){
     return;
   }
   const cur = g === G; let changed = false, rewrite = false, newMoves = false;
+  if (cur && Date.now() < (ui.quietUntil || 0)) ui.quietUntil = Math.max(ui.quietUntil, Date.now() + 1500);
+  if (m.type === 'R'){                       // someone (often this same player on another browser) is catching up
+    if (!cur || !g.mySeat || !g.net.internet || (time && Date.now() / 1000 - time > 120)) return;
+    if (g.moves.length > m.i){ const ch = checksOf(g), lines = [hello()].filter(Boolean); for (let i = m.i; i < g.moves.length; i++) lines.push(P.msgM(g, i, ch[i]));
+      if (g.oneSeat) lines.push(P.msgX(g, g.oneSeat)); if ((g.alert || {})[g.mySeat] !== undefined || prefs.alerts) lines.push(P.msgA(g, g.mySeat, myKey())); NET.publish(g.gid, lines); }
+    else if (m.i > g.moves.length && Date.now() - (ui.lastR || 0) > 30000){ ui.lastR = Date.now(); NET.publish(g.gid, [P.msgR(g, g.moves.length)]); }
+    return;
+  }
   if (m.type === 'N'){ if (g.role === 'join' && !g.hostSeat){ applyN(g, m); changed = true; if (cur) toastNow('Connected', `Joined ${esc(m.name)}’s game.`); } }
   else if (m.type === 'J'){ if (g.role === 'host'){ const s = E.opp(g.hostSeat); if (g.names[s] !== m.name || !g.joined){ const first = !g.joined; g.names[s] = m.name; g.joined = true; changed = true; if (first && cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); if (first && prefs.alerts) announceAlert(g); } } }
   else if (m.type === 'M'){
@@ -1752,8 +1767,9 @@ function syncCurrent(rewrite, newMoves){
     const x = G.exp[i]; if (x){ if (x !== P.check(N)) G.warn = `Move ${i + 1} doesn’t match the other phone. Tap Resend on either phone.`; else { delete G.exp[i]; if (i === G.moves.length - 1) G.warn = null; } }
   }
   applied = G.moves.length; decorate(N);
-  if (newMoves){ try { if (navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); } catch (_){} }
-  if (N !== S) setState(N, false); else { saveStore(); render(); }
+  const quiet = Date.now() < (ui.quietUntil || 0);
+  if (newMoves && !quiet){ try { if (navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); } catch (_){} }
+  if (N !== S) setState(N, false, quiet); else { saveStore(); render(); }
 }
 NET.onText = onText; SND.onText = onText;
 function refreshLive(){
@@ -1938,7 +1954,19 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ui.sheet
   if (ev.key === 'Enter' && ev.target.id === 'jcode'){ ev.preventDefault(); const b = document.querySelector('[data-act=joingo]'); if (b) b.click(); } });
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__FD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, get ui(){ return ui; }, onText, NET, SND, P, E, suggestions:w => suggestions(w) };
-{ const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } }
+function fromLink(){
+  try {
+    const q = new URLSearchParams(location.search), gid = q.get('g'), s = q.get('s'), h = q.get('h');
+    if (!gid || !/^[0-9a-z]{5}$/.test(gid) || !/^[AB]$/.test(s || '') || !/^[AB]$/.test(h || '')) return null;
+    const names = {A:P.cleanName(q.get('a')) || 'Player 1', B:P.cleanName(q.get('b')) || 'Player 2'};
+    if (!games[gid]) games[gid] = makeGame({gid, role:s === h ? 'host' : 'join', hostSeat:h, mySeat:s, names, net:{internet:true, sound:false}, joined:true, fromLink:true});
+    else { const g = games[gid]; g.net.internet = true; if (!g.mySeat){ g.mySeat = s; g.hostSeat = h; g.role = s === h ? 'host' : 'join'; g.names = names; } }
+    history.replaceState(null, '', location.pathname);
+    LS.set('games', games); return gid;
+  } catch (e){ return null; }
+}
+{ const linked = fromLink(); if (linked){ openGame(linked); toastNow('Catching up', 'Fetching every move of game ' + linked + ' over the internet. You can play from here; your other copy catches up next time it opens.'); prefs.seen.primer = 1; savePrefs(); } else {
+  const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }
 }
 /*@@UI-END@@*/
 </script>
