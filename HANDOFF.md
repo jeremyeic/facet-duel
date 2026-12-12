@@ -11,7 +11,15 @@ Read this first if you are picking up this project in a new session. Last update
 
 ## What it is
 
-A two-player gem-trading duel with original names and art (mechanics like Splendor Duel). Win at 20 points,
+Two games in one app, both with original names, cards and art (never use the name of the published games in the UI):
+
+- **Duel** (2 players, the original app): mechanics like Splendor Duel.
+- **Classic table** (2-4 players, added 2026-12-12): mechanics like the classic multi-player gem game: one shared bank
+  (4/5/7 of each colour for 2/3/4 players + 5 gold), 90 original cards over three levels, 10 original patrons (n+1
+  shown), take 3 different or 2 of one colour from a pile of 4+, reserve for a gold (max 3), 10-token limit, one
+  patron visit per turn (choose if several). Reaching 15 finishes the round; most points wins, fewest cards breaks ties.
+
+Duel details: win at 20 points,
 10 crowns, or 10 points in one colour. Play modes: one phone (pass and play), two phones online through the ntfy.sh
 relay, two phones by sound (ggwave chirps, ultrasonic by default). Modes can be switched mid-game. Extras: tutorial,
 coach, one-time tips, rules and icon guide, tap-to-explain, between-turn recap, turn flash, synced take-back, saved
@@ -20,6 +28,15 @@ games, rematch, offline PWA, and ntfy push alerts when it's your turn.
 ## Status
 
 Everything the brief and follow-up requests asked for is built, published and passing tests. No known open bugs.
+
+2026-12-12 batch (branch `classic-table`, merged to `main`):
+- Classic table mode: CLASSIC section (`EC` engine), lobby for several phones, pass-and-play for 2-4, alert links
+  for seats C/D, one-phone mode and back, rematch (net rematch opens a new lobby and invites the old table).
+- UI pass for both modes: cost pips in rows of three that never leave the card, crowns in the card band, decks drawn
+  as stacks of card backs (thicker when fuller, tinted by level), opaque blurred top bar, one-line player headers,
+  overlays keep still on re-render instead of replaying their entrance animation, faint gem watermark on cards.
+- Duel wire format, move codes and saves are unchanged: `test/e2e.py` loads a save made by the previous live build
+  (`git show HEAD:index.html`) into the new build and checks the game check code matches.
 
 Last feature batch (Dec 1):
 - Gem tray: empty rows keep their size (grid-template-rows as well as columns).
@@ -34,10 +51,13 @@ Last feature batch (Dec 1):
 
 | Path | What it is |
 | --- | --- |
-| `src/facet.src.html` | The single source file. Edit only this. Sections: `/*@@ENGINE-BEGIN@@*/`, `PROTO`, `NET`, `UI` (begin/end markers). |
+| `src/facet.src.html` | The single source file. Edit only this. Sections (begin/end markers): `ENGINE` (duel rules, `E`), `CLASSIC` (classic rules, `EC`), `PROTO` (messages, replay, `P`), `NET` (relay and sound), `UI`. In the UI section the classic table's drawing and lobby code sits together under the `CLASSIC TABLE (2-4 players)` banner comment (functions prefixed `c`), and shared code routes to it when `G.kind === 'c'`. |
 | `build.py` | Writes the site into the repo root: `index.html` (with `@@VERSION@@` replaced), `sw.js` (cache `facet-<version>`), `manifest.webmanifest`, icons, `README.md`. Needs Pillow. |
 | `index.html`, `sw.js`, `manifest.webmanifest`, `*.png`, `README.md` | Build output. Commit them; Pages serves them. Don't hand-edit. |
-| `test/engine.test.js` | Rules engine, encode/decode fuzz, checksums (about 4.3 million checks). |
+| `test/engine.test.js` | Duel rules engine, encode/decode fuzz, checksums (about 4.3 million checks). |
+| `test/classic.test.js` | Classic rules: card set, setup per player count, 600 random games with conservation invariants, end-of-round and tie-breaks, rule edges, take-back, protocol round trips, L/Q/P/G parsing, balance stats (about 10.8 million checks). |
+| `test/run_jsc.py` | Runs the two engine suites under macOS's built-in JavaScriptCore (`jsc`), no Node needed: `python3 test/run_jsc.py [files]`. |
+| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner watches, alert link for seat C, one-phone mode). Fake relay in-process (EventSource and fetch stubs). Falls back to installed Chrome if Playwright's Chromium is missing. |
 | `test/ui.test.js` | Playwright, 390x844, two contexts = two phones, against a mock ntfy. Five sections, listed below. |
 | `test/sound.test.js` | Two phones by sound, using real ggwave WAV files as fake microphones. |
 | `test/harness.js` | Static server + mock ntfy (topic POST + SSE, root JSON POST recorded as `srv.alerts`, `srv.clearRelay()`), `newPhone()` (supports `persistentDir`), console-error watcher. |
@@ -46,6 +66,9 @@ Version string format: `YYYYMMDD-HHMM-<first 8 of sha256(src)>`. The deployed bu
 `20261201-1838-caad0be9`; `README.md` ends with the build line.
 
 ## Build and test
+
+This Mac has no Node: use `python3 test/run_jsc.py` and a venv with `pip install pillow playwright` for
+`build.py` and `test/e2e.py`. The Node suites below need Node.
 
 ```sh
 pip install pillow --break-system-packages   # if missing
@@ -75,6 +98,14 @@ Test gotchas:
 - **Messages** (16 chars max), built in the PROTO section:
   `N` invite, `J` join, `M` move (index, code, checksum), `X`/`Y` one-phone on/off,
   `A` alert topic for a seat (`-` = off), `R` catch-up request (index + 3 random chars so it isn't dropped as an echo).
+  Classic table adds `L` lobby (`'L'+gid+'1'+hostTag+hostName`), `Q` seat request (`'Q'+gid+tag+name`), `P` seat
+  (`'P'+gid+seat+tag+name`, or `-` for an empty seat) and `G` start (`'G'+gid+n`). Seats A-D. The tag is one random
+  base-36 char per phone so same-name guests get different seats; a phone still asking avoids tags already seated
+  under its name. The host is the only one that assigns seats; the roster is fixed once `G` is sent. A phone that
+  joins after the start (and isn't in the roster) watches read-only. Classic move codes: `t`+colours, `v`+slot or
+  `x/y/z` (reserve from deck), `b`+slot or `r/s/t` (buy reserved), `d`+colour, `k`+patron, `n` pass, `u` take-back.
+- **Game record:** classic games add `kind:'c'`, `n`, `started`, `roster {seat:{t,n,open?}}`, `tag`, `me`. Duel
+  games have no `kind`. `P.fresh(G)` / `P.engOf(G)` pick the engine.
 - **Relay:** ntfy topic `facet-<gid>-<shortHash(gid)>`. Send = POST text, several lines per POST, outbox with retry.
   Receive = EventSource `.../sse?since=all`, dedupe by id, skip own echoes. Relay keeps about 12 h; roughly 250
   messages a day per IP.
@@ -89,11 +120,15 @@ Test gotchas:
 - **Storage:** localStorage keys `facet.games`, `facet.cur`, `facet.name`, `facet.prefs` (alerts, alertKey, recap,
   flash and other settings), `fd.snd` (sound settings). On iPhone the Home Screen app and Safari/Chrome have separate
   storage, so they are two copies kept in step by the relay.
-- **Test hook:** `window.__FD` exposes `G`, `S`, `games`, `ui`, `onText`, `NET`, `SND`, `P`, `E`.
+- **Test hook:** `window.__FD` exposes `G`, `S`, `games`, `ui`, `onText`, `NET`, `SND`, `P`, `E`, `EC`, `act(move)`.
+- **Alert links:** duel `?g=&s=&h=&a=&b=`; classic `?g=&k=c&n=&s=&h=&a=&b=&c=&d=`.
 
 ## Publishing (important)
 
-In past sessions the `gh` CLI was not usable (the `GH_TOKEN` was invalid, and attaching the repo with push access
+As of 2026-12-12 `gh auth status` shows jeremyeic logged in and a normal `git push` works. Push `main` to deploy
+(Pages updates in about a minute; the service worker fetches the page network-first, so a refresh picks it up).
+
+In earlier sessions the `gh` CLI was not usable (the `GH_TOKEN` was invalid, and attaching the repo with push access
 was blocked by a permission check). Try `gh auth status` and a normal `git push` first; if they work, use them.
 
 Otherwise publish through GitHub's web upload page in Claude's built-in browser, where Jeremy is signed in:
@@ -114,6 +149,12 @@ The workspace shell usually can't reach ntfy.sh or github.io, so live checks hap
 - Anonymous ntfy limit, roughly 250 messages a day per IP, shared by moves and alerts.
 - Alerts sent before Dec 1 carry the old plain link.
 - Not tested on real hardware by Claude: sound between two physical phones, tapping a real ntfy notification on iPhone.
+- Classic table by sound uses the same paths as the duel (lobby lines are chirped) but has only been checked in code,
+  not with real chirps. Three or four phones chirping at once may collide; internet is the reliable route for 3+.
+- Two same-name guests asking for a seat in the same instant pick their tag before seeing each other, so they clash
+  1 time in 36 (both would think they hold one seat). Joining one after the other is always fine.
+- The Node suites (`ui.test.js`, `sound.test.js`) were not re-run in the 2026-12-12 session (no Node on that Mac);
+  `test/e2e.py` covers the duel paths they check most.
 
 ## Loose ends
 

@@ -11,7 +11,7 @@ OUT = ROOT  # GitHub Pages serves the repo root
 os.makedirs(OUT, exist_ok=True)
 
 src = open(SRC, encoding='utf-8').read()
-for name in ('ENGINE', 'PROTO', 'NET', 'UI'):
+for name in ('ENGINE', 'CLASSIC', 'PROTO', 'NET', 'UI'):
     assert f'/*@@{name}-BEGIN@@*/' in src and f'/*@@{name}-END@@*/' in src, f'missing {name} markers'
 digest = hashlib.sha256(src.encode()).hexdigest()[:8]
 version = os.environ.get('FD_VERSION') or time.strftime('%Y%m%d-%H%M') + '-' + digest
@@ -54,7 +54,7 @@ open(os.path.join(OUT, 'sw.js'), 'w').write(sw)
 
 manifest = {
     "name": "Facet Duel", "short_name": "Facet Duel",
-    "description": "A two-player gem-trading duel. One phone, two phones online, or by sound.",
+    "description": "A gem-trading card game: a two-player duel, or a classic table for 2 to 4. One phone, several phones online, or by sound.",
     "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
     "background_color": "#140818", "theme_color": "#2a1033",
     "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
@@ -89,6 +89,11 @@ A two-player gem-trading duel. Take gems from a shared tray, buy jewel cards for
 win patrons with crowns, and be first to 20 points, 10 crowns, or 10 points in one colour.
 Original names, art and text; mechanics inspired by modern two-player gem-trading games.
 
+**Classic table (2–4 players):** pick *Classic table* on the home screen. Everyone shares one gem bank, buys cards
+for permanent discounts, and patrons visit when your cards meet their demand. When someone reaches 15 points the
+round finishes; most points wins (fewest cards breaks a tie). Play on one phone, or host online / by sound: the
+host opens a lobby, up to three more phones join with the code, and the host starts the table.
+
 **Play:** https://jeremyeic.github.io/facet-duel/
 
 ## Ways to play
@@ -113,8 +118,12 @@ The relay keeps messages for about 12 hours and allows roughly 250 messages per 
 break, tap *Resend everything* in the Connection menu.
 
 ## Development
-Everything lives in one file, `src/facet.src.html`, split into marked sections
-(`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` writes the site files (index.html, sw.js, manifest, icons, README) next to it.
+Everything lives in one file, `src/facet.src.html`, split into marked sections: ENGINE (duel rules), CLASSIC
+(classic-table rules), PROTO (messages and replay), NET (relay and sound) and UI. `python3 build.py` writes the site
+files (index.html, sw.js, manifest, icons, README) next to it.
+
+Tests: `python3 test/run_jsc.py` (rules and protocol, runs on macOS without Node), `python test/e2e.py` (browser
+end-to-end with Playwright), and the Node suites in `test/` (`npm test`).
 
 Build: {version}
 """

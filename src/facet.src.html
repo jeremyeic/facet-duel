@@ -41,13 +41,13 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;b
 html,body,*{touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--brass2);outline-offset:2px}
-.wrap{max-width:600px;margin:0 auto;padding:0 10px 100px;position:relative;z-index:1}
+.wrap{max-width:600px;margin:0 auto;padding:0 8px 110px;position:relative;z-index:1}
 .trim{height:10px;background:linear-gradient(90deg,transparent,var(--brass) 15%,var(--brass2) 50%,var(--brass) 85%,transparent);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5h6l4-4 4 4h6M10 1v0M6 5l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x center/20px 10px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5h6l4-4 4 4h6M6 5l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x center/20px 10px;opacity:.8}
 h1,h2,h3,.mar{font-family:Marcellus,serif;letter-spacing:.02em;font-weight:400}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
 svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visible}
 /* top bar */
-.top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg2) 72%,transparent)}
+.top{display:flex;align-items:center;gap:8px;padding:8px 8px 6px;margin:0 -8px;position:sticky;top:0;z-index:30;background:rgba(34,14,42,.93);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
 .top h1{font-size:19px;margin:0;flex:1;min-width:0;line-height:1.1;color:var(--brass2)}.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 13px "Source Sans 3";color:var(--dim);letter-spacing:0}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);flex:none}
 .iconbtn svg{width:22px;height:22px}
@@ -63,11 +63,11 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 /* vaults (player panels) */
 .vault{border-radius:var(--r12);padding:8px 10px 9px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--line);margin:6px 0;transition:box-shadow .3s}
 .vault.active{box-shadow:inset 0 0 0 2px var(--brass),0 0 20px rgba(217,180,106,.25)}
-.vrow1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pname{font-family:Marcellus,serif;font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:70px}
-.turnpip{font-size:12px;font-weight:800;background:var(--brass);color:#3a2600;border-radius:10px;padding:1px 8px;animation:pip 1.6s ease-in-out infinite}
+.vrow1{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.pname{font-family:Marcellus,serif;font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:36px}
+.turnpip{font-size:11px;font-weight:800;background:var(--brass);color:#3a2600;border-radius:10px;padding:1px 7px;animation:pip 1.6s ease-in-out infinite;text-transform:uppercase;letter-spacing:.04em}
 @keyframes pip{50%{box-shadow:0 0 12px rgba(217,180,106,.8)}}
-.goal{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:15px;padding:1px 7px;border-radius:12px;background:rgba(0,0,0,.25);white-space:nowrap}
+.goal{display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:15px;padding:2px 6px;min-height:28px;border-radius:14px;background:rgba(0,0,0,.28);white-space:nowrap;flex:none}
 .goal small{font-weight:600;color:var(--dim);font-size:11px}
 .goal.hot{box-shadow:inset 0 0 0 1.5px var(--terra);animation:hot 1.4s ease-in-out infinite}@keyframes hot{50%{background:rgba(224,86,106,.3)}}
 .vgrid{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:2px 3px;align-items:center;margin-top:6px;text-align:center}
@@ -102,31 +102,44 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 .shelfhead{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 4px}
 .shelfhead h2{margin:0;font-size:19px;color:var(--brass2)}
 .shelfhead .mini2{font-size:13px;color:var(--dim)}
-.shelf{display:grid;gap:6px;margin-bottom:6px;--cw:calc((min(100vw,600px) - 20px - 36px - 24px) / 5)}
-.srow{display:flex;gap:4px;align-items:flex-start;justify-content:center}
-.deck{width:32px;flex:none;align-self:stretch;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:800 13px Marcellus,serif;color:var(--brass2);background:repeating-linear-gradient(45deg,#4b2153 0 4px,#5c2a66 4px 8px);box-shadow:inset 0 0 0 2px var(--brass),2px 2px 0 #2a0f30,4px 4px 0 #1d0a22}
-.deck small{font:600 10px "Source Sans 3";color:var(--dim)}
-.deck.empty{opacity:.3}
-.cards{display:flex;gap:4px;justify-content:center;flex:1}
-.card{width:var(--cw);max-width:86px;aspect-ratio:5/7;border-radius:8px;position:relative;overflow:hidden;text-align:left;color:var(--pink);
- background:linear-gradient(180deg,#fbf6ec,#ece0c9);box-shadow:0 2px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column;font-size:calc(var(--cw) * .2)}
-.card .band{height:30%;background:var(--c);color:var(--ct);display:flex;align-items:flex-start;justify-content:space-between;padding:4% 6% 0;position:relative;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
-.card .band::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%)}
-.card .pts{font:calc(var(--cw)*.36) Marcellus,serif;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.card .bon{display:flex;align-items:center}.card .bon svg.gem{width:calc(var(--cw)*.3);height:calc(var(--cw)*.3)}
-.card .crw{position:absolute;left:6%;bottom:-24%;display:flex;gap:1px;z-index:2}.card .crw svg{width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
-.card .abil{flex:1;display:grid;place-items:center}.card .abil svg{width:calc(var(--cw)*.32);height:calc(var(--cw)*.32)}
-.card .cost{display:flex;flex-direction:column;gap:2px;padding:0 0 5% 6%;align-items:flex-start}
-.pip{display:inline-grid;place-items:center;width:calc(var(--cw)*.24);height:calc(var(--cw)*.24);border-radius:50%;background:var(--c);color:var(--ct);font-weight:800;font-size:calc(var(--cw)*.16);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35);line-height:1}
+.shelf{display:grid;gap:7px;margin-bottom:6px;--gap:4px;--slots:5.75;--dk:.75;--cw:min(84px,calc((min(100vw,600px) - 16px - var(--gap) * 5) / var(--slots)))}
+.shelf.c4{--slots:5;--dk:1;--gap:5px;--cw:min(96px,calc((min(100vw,600px) - 16px - var(--gap) * 4) / var(--slots)))}
+.srow{display:flex;gap:var(--gap);align-items:flex-start}
+.cards{display:flex;gap:var(--gap);justify-content:center;flex:1}
+/* decks: a stack of card backs, thicker when fuller */
+.deck{position:relative;width:calc(var(--cw) * var(--dk));aspect-ratio:5/7;flex:none;border-radius:8px;transition:transform .15s}
+.deck:active{transform:scale(.96)}
+.deck .dback{position:absolute;left:0;top:0;right:calc(var(--L,0) * 1.5px);bottom:calc(var(--L,0) * 1.5px);border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;
+ background:repeating-linear-gradient(45deg,rgba(243,220,159,.16) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(243,220,159,.16) 0 1px,transparent 1px 7px),radial-gradient(circle at 50% 38%,var(--dh),var(--dl) 75%);
+ box-shadow:var(--stack),0 3px 8px rgba(0,0,0,.45)}
+.deck .dback::before{content:"";position:absolute;inset:3px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--brass),inset 0 0 0 3px rgba(0,0,0,.25);pointer-events:none}
+.deck.lv1{--dh:#2f8a6a;--dl:#123d2f}.deck.lv2{--dh:#b88a2e;--dl:#4f3409}.deck.lv3{--dh:#4f6fd0;--dl:#18265a}
+.deck .dnum{width:calc(var(--cw) * .42);height:calc(var(--cw) * .42);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#fff3cf,#d9b46a 55%,#8a6420);color:#3a2600;font:calc(var(--cw) * .17) Marcellus,serif;box-shadow:0 2px 4px rgba(0,0,0,.5);letter-spacing:-.04em;position:relative}
+.deck .dcount{position:relative;font:800 max(11px,calc(var(--cw) * .16)) "Source Sans 3";color:#fff;background:rgba(0,0,0,.45);border-radius:9px;padding:0 6px;line-height:1.35}
+.deck.empty .dback{background:none;box-shadow:inset 0 0 0 1.5px var(--line);opacity:.6}.deck.empty .dback::before{display:none}.deck.empty .dnum{background:none;color:var(--dim);box-shadow:none}
+.deck.res .dback{outline:2px dashed var(--brass2);outline-offset:2px}
+/* cards: band (points, crowns, bonus), body (ability), cost pips (rows of three, never clipped) */
+.card{width:var(--cw);flex:none;aspect-ratio:5/7;border-radius:8px;position:relative;overflow:hidden;text-align:left;color:var(--pink);
+ background:linear-gradient(180deg,#fdf8ee,#efe3cc);box-shadow:0 2px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.35);transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column}
+.card .band{height:27%;flex:none;background:var(--c);color:var(--ct);display:flex;align-items:center;gap:calc(var(--cw) * .03);padding:0 calc(var(--cw) * .06);position:relative;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.card .band::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);pointer-events:none}
+.card .pts{font:calc(var(--cw) * .34) Marcellus,serif;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.card .crw{display:flex;align-items:center}.card .crw svg{width:calc(var(--cw) * .17);height:calc(var(--cw) * .17);margin-right:calc(var(--cw) * -.04);filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.card .bon{display:flex;align-items:center;margin-left:auto}.card .bon svg{width:calc(var(--cw) * .27);height:calc(var(--cw) * .27)}.card .bon.two svg{width:calc(var(--cw) * .21);height:calc(var(--cw) * .21)}
+.card .abil{flex:1;display:grid;place-items:center;min-height:0}.card .abil svg{width:calc(var(--cw) * .28);height:calc(var(--cw) * .28)}
+.card .abil svg.wm{width:calc(var(--cw) * .42);height:calc(var(--cw) * .42);opacity:.13;filter:saturate(.6)}
+.card .cost{display:flex;flex-wrap:wrap-reverse;gap:calc(var(--cw) * .03);width:calc(var(--cw) * .9);padding:0 0 calc(var(--cw) * .06) calc(var(--cw) * .06)}
+.pip{display:inline-grid;place-items:center;width:calc(var(--cw) * .26);height:calc(var(--cw) * .26);border-radius:50%;background:var(--c);color:var(--ct);font-weight:800;font-size:max(10px,calc(var(--cw) * .175));box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35),0 1px 1px rgba(0,0,0,.2);line-height:1;flex:none}
 .pip.met{opacity:.4}
-.card.c-none .band{background:linear-gradient(135deg,#f3dc9f,#c7963a)}
+.card.c-none .band{background:linear-gradient(135deg,#f3dc9f,#c7963a);color:#3a2600}
 .card.c-mim .band{background:conic-gradient(from 200deg,#2f6fd6,#1d9a62,#efbf45,#d6334c,#7b4bb3,#2f6fd6)}
 .card .nm{display:none}
 .card.can{box-shadow:0 0 0 2px var(--brass2),0 0 14px rgba(243,220,159,.7),0 4px 10px rgba(0,0,0,.45);transform:translateY(-2px)}
 .card:active{transform:scale(.97)}
-.tag{position:absolute;right:4%;bottom:4%;font-style:normal;font-size:max(10px,calc(var(--cw)*.16));font-weight:800;border-radius:6px;padding:1px 4px;line-height:1.2}
-.tag.ok{background:#1d7a4e;color:#fff}.tag.no{background:rgba(42,26,34,.75);color:#fff}
-.card.empty{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.tag{position:absolute;right:calc(var(--cw) * .04);top:30%;font-style:normal;font-size:max(10px,calc(var(--cw) * .15));font-weight:800;border-radius:6px;padding:1px 4px;line-height:1.2;z-index:2}
+.tag svg{width:1.1em;height:1.1em;vertical-align:-.2em}
+.tag.ok{background:#1d7a4e;color:#fff}.tag.no{background:rgba(42,26,34,.78);color:#fff}
+.card.empty{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1.5px var(--line)}
 .card.flip{animation:flip .6s ease-out}@keyframes flip{0%{transform:rotateY(90deg) scale(1.08)}100%{transform:none}}
 .card.res{outline:2px dashed var(--brass2);outline-offset:2px}
 /* gem tray (board) */
@@ -237,6 +250,44 @@ table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
 .diag{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--pdim);word-break:break-word;background:#fffaf0;border-radius:8px;padding:6px 8px}
 select{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;color:var(--pink);padding:6px 10px}
 input[type=range]{width:100%;accent-color:#6a3d00;min-height:36px}
+/* ---------- classic table (2-4 players) ---------- */
+.opps{display:grid;gap:6px;margin:6px 0}
+.vault.sm{margin:0;padding:7px 9px 8px}
+.vault.sm .pname{font-size:16px}
+.first{font:700 10px "Source Sans 3";color:#3a2600;background:var(--brass2);border-radius:6px;padding:0 4px;margin-left:5px;vertical-align:2px;letter-spacing:.03em}
+.ogrid{display:grid;grid-template-columns:46px repeat(6,minmax(0,1fr));gap:3px;align-items:center;margin-top:5px;text-align:center}
+.ogrid .lab{font-size:11px;color:var(--dim);text-align:left;line-height:1.05}
+.ogrid .tkc{font-size:15px;min-height:24px;display:flex;align-items:center;justify-content:center;gap:2px}
+.ogrid .tkc svg.gem{width:14px;height:14px}
+.ogrid .bnc{min-height:22px}
+.vgrid.c6{grid-template-columns:48px repeat(6,minmax(0,1fr))}
+.vfoot .minis .mini{width:26px;height:36px;font-size:12px}
+.vault.me .vfoot .minis .mini{width:34px;height:46px;font-size:14px}
+.nobles{display:grid;gap:5px;margin:8px 0 4px}
+.ntile{border-radius:10px;padding:5px 3px 4px;background:linear-gradient(165deg,#f8e7b8,#c99a40);color:#3a2600;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.4);min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;position:relative}
+.ntile b{font:18px Marcellus,serif;line-height:1}
+.ntile .rq{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
+.ntile .nn{font-size:10px;line-height:1.1;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.rqp{display:inline-grid;place-items:center;min-width:19px;height:22px;padding:0 2px;border-radius:4px;background:var(--c);color:var(--ct);font-weight:800;font-size:13px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.15)}
+.rqp.met{box-shadow:inset 0 0 0 2px #fff,0 0 0 1.5px #1d7a4e}
+.bank{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:10px 8px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#5a2266,#2c0f35);box-shadow:inset 0 0 0 2px var(--brass),inset 0 0 22px rgba(0,0,0,.55),0 6px 18px rgba(0,0,0,.4)}
+.btok{position:relative;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.14),rgba(0,0,0,.35));box-shadow:inset 0 0 0 2px rgba(217,180,106,.45),0 3px 0 rgba(0,0,0,.35);transition:transform .15s}
+.btok svg.gem{width:66%;height:66%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.btok b{position:absolute;right:-3px;bottom:-4px;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:var(--paper);color:var(--pink);font-size:14px;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.5);padding:0 4px}
+.btok i{position:absolute;left:-3px;top:-4px;font-style:normal;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:#1d7a4e;color:#fff;font-size:12px;font-weight:800;padding:0 4px}
+.btok.sel{transform:translateY(-4px);box-shadow:inset 0 0 0 2px var(--brass2),0 0 0 3px var(--brass2),0 0 16px var(--brass2)}
+.btok.z{opacity:.35}
+.btok:active{transform:scale(.94)}
+.kindseg{grid-template-columns:1fr 1fr;margin-bottom:4px}
+.kindseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 4px;font-family:Marcellus,serif;font-weight:400;font-size:17px}
+.kindseg button small{font:600 12px "Source Sans 3";opacity:.8}
+.kindtag{font:800 10px "Source Sans 3";text-transform:uppercase;letter-spacing:.06em;background:#6a3d00;color:var(--brass2);border-radius:5px;padding:1px 5px;vertical-align:2px}
+.lobby .lrow{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid #e6d5b0;font-size:17px}
+.lobby .lrow b{flex:1;font-family:Marcellus,serif;font-weight:400}
+.lobby .lrow.empty b{color:var(--pdim);font-style:italic}
+.lseat{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#f6e2ab,#c7963a);color:#3a2600;font-weight:800;flex:none}
+.lobby .lrow.empty .lseat{background:#e6d5b0;color:var(--pdim)}
+.code.big{font-size:34px;letter-spacing:.18em;padding:2px 10px;display:inline-block;margin-top:4px}
 /* fx */
 #fx{position:fixed;inset:0;pointer-events:none;z-index:80}
 .fly{position:fixed;display:grid;place-items:center;will-change:transform}
@@ -269,6 +320,7 @@ input[type=range]{width:100%;accent-color:#6a3d00;min-height:36px}
 .rc.good{background:#d6f0de;color:#12502b}.rc.bad{background:#fbd7d9;color:#7a1525}.rc.gold{background:linear-gradient(160deg,#f6e2ab,#d9b46a)}
 @keyframes chip{from{transform:scale(.3) translateY(8px);opacity:0}}
 .rtap{font-size:12px;color:var(--pdim);text-align:right;margin-top:6px}
+#layer .still,#layer .still *{animation:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -602,12 +654,244 @@ return {COLORS, TOKS, CN, ABN, WIN, MAXTOK, MAXRES, CARDS, ROYALS, SPIRAL, SLOTS
   buyable, canMain, mustRefill, canRefill, canFavor, canUndo, tokTotal, gemTotal, tableFavors, srcCard};
 })();
 /*@@ENGINE-END@@*/
+/*@@CLASSIC-BEGIN@@*/
+// ===== CLASSIC ENGINE: the 2-4 player table (pure rules, no DOM) =====
+// Same shape as E: newGame(o) and apply(state, move) -> new state, seeded RNG inside the state.
+// Take 3 different gems or 2 of one colour, reserve (and take a gold), or buy one card. Patrons visit on their own.
+// First to 15 points finishes the round; most points wins, fewest cards breaks a tie.
+const EC = (() => {
+const COLORS = ['w','u','g','r','k'];
+const TOKS = ['w','u','g','r','k','y'];
+const CN = {w:'Diamond',u:'Sapphire',g:'Emerald',r:'Ruby',k:'Onyx',y:'Gold'};
+const SEATS = ['A','B','C','D'];
+const GOAL = 15, MAXTOK = 10, MAXRES = 3, SHOW = 4, NOBLE_PTS = 3;
+const PILE = {2:4, 3:5, 4:7}, GOLD = 5;
+// ---- Cards: an original set. Each template is used once per colour; costs are [offset from the card's colour, count]
+// (offset 0 = the card's own colour) and rotate through the five colours.
+const TPL = {
+  1: [[0, [[1,1],[2,1],[3,1],[4,1]]], [0, [[1,1],[2,2],[4,1]]], [0, [[2,1],[3,2]]], [0, [[4,3]]],
+      [0, [[1,2],[3,2]]], [0, [[0,1],[2,1],[3,2],[4,1]]], [0, [[0,1],[1,3]]], [1, [[2,2],[3,3]]]],
+  2: [[1, [[1,2],[2,2],[3,2]]], [1, [[0,2],[2,3],[4,2]]], [2, [[3,4],[4,2]]], [2, [[1,5]]], [2, [[0,1],[2,2],[4,4]]], [3, [[0,5],[3,2]]]],
+  3: [[3, [[1,3],[2,4],[3,3],[4,3]]], [4, [[2,5],[4,3]]], [4, [[0,2],[1,3],[3,6]]], [5, [[0,4],[1,6]]]]
+};
+const NAMES = {
+  w:['Frost Chip','Salt Crystal','Quartz Shard','Rime Bead','Ice Pebble','Moon Flake','Glass Drop','Snow Facet','Crystal Comb','Frost Brooch','Pale Locket','Winter Cameo','Star Clasp','Silver Tiara','Glacier Throne','Polar Crown','The White Comet','Heart of Winter'],
+  u:['River Stone','Tide Bead','Sky Chip','Lagoon Shard','Rain Drop','Indigo Flake','Dusk Pebble','Wave Facet','Mariner’s Pin','Harbor Charm','Cobalt Ring','Sea Locket','Storm Clasp','Navy Signet','Ocean Scepter','Deepwater Crown','The Blue Leviathan','Heart of the Sea'],
+  g:['Moss Chip','Fern Bead','Jade Pebble','Leaf Shard','Dew Drop','Olive Flake','Vine Stone','Grove Facet','Ivy Brooch','Serpent Ring','Forest Charm','Willow Locket','Garden Clasp','Emerald Signet','Verdant Throne','Druid’s Crown','The Old Oak Idol','Heart of the Forest'],
+  r:['Ember Chip','Garnet Bead','Coal Spark','Rose Shard','Flame Drop','Rust Flake','Cinder Stone','Blaze Facet','Phoenix Pin','Sunset Ring','Forge Charm','Scarlet Locket','Dragon Clasp','Crimson Signet','Volcano Crown','Fire Scepter','The Red Phoenix','Heart of Flame'],
+  k:['Soot Chip','Jet Bead','Night Pebble','Ink Shard','Shadow Drop','Smoke Flake','Raven Stone','Eclipse Facet','Obsidian Pin','Midnight Ring','Crow Charm','Onyx Locket','Veil Clasp','Black Signet','Night Throne','Eclipse Crown','The Black Swan','Heart of Midnight']
+};
+const CARDS = (() => { const out = []; let nameAt = {w:0,u:0,g:0,r:0,k:0};
+  for (const l of [1,2,3]) COLORS.forEach((c, ci) => TPL[l].forEach(([p, cost]) => {
+    const k = {}; cost.forEach(([off, n]) => { const t = COLORS[(ci + off) % 5]; k[t] = (k[t] || 0) + n; });
+    out.push({id:out.length, l, c, p, cost:k, n:NAMES[c][nameAt[c]++]});
+  }));
+  return out; })();
+// ---- Patrons: 3 points each, visit at the end of your turn when your card bonuses meet their demand.
+const NOBLES = (() => { const nm = ['The Margravine','The Admiral','The Abbess','The Banker','The Cardinal','The Consul','The Countess','The Doge','The Magistrate','The Envoy'];
+  const out = [];
+  COLORS.forEach((c, i) => { const q = {}; q[c] = 4; q[COLORS[(i + 2) % 5]] = 4; out.push({id:out.length, n:nm[out.length], p:NOBLE_PTS, req:q}); });
+  COLORS.forEach((c, i) => { const q = {}; q[c] = 3; q[COLORS[(i + 1) % 5]] = 3; q[COLORS[(i + 3) % 5]] = 3; out.push({id:out.length, n:nm[out.length], p:NOBLE_PTS, req:q}); });
+  return out; })();
+const slotOf = (l, k) => (l - 1) * SHOW + k;
+const slotLK = s => [Math.floor(s / SHOW) + 1, s % SHOW];
+
+// ---- utils (same RNG as the duel engine, so both games are replayable from the game id)
+const clone = o => JSON.parse(JSON.stringify(o));
+function seedOf(str){ let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+function rand(S){ let t = (S.rng = (S.rng + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function shuffle(a, S){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rand(S) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function log(S, w, t){ S.log.push({w, t, v:S.v}); if (S.log.length > 300) S.log.splice(0, S.log.length - 300); }
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const tokTotal = p => TOKS.reduce((s, t) => s + p.tok[t], 0);
+const seatsOf = n => SEATS.slice(0, n);
+const nextSeat = (S, w) => S.seats[(S.seats.indexOf(w) + 1) % S.n];
+
+function newGame(o){
+  const gid = o.gid || 'local', n = Math.max(2, Math.min(4, +o.n || 2)), seats = seatsOf(n), names = {};
+  seats.forEach((w, i) => { names[w] = (o.names && o.names[w]) || 'Player ' + (i + 1); });
+  const S = {kind:'c', v:0, id:gid, rng:seedOf('facet-classic:' + n + ':' + gid), n, seats, names, created:o.created || 0,
+    first:'A', turn:'A', phase:'turn', bank:{}, decks:{1:[],2:[],3:[]}, mkt:{1:[],2:[],3:[]}, nobles:[], pend:[],
+    final:false, winner:null, turnNo:1, round:1, moved:0, P:{}, log:[], fx:[], hist:[], cp:null};
+  COLORS.forEach(c => { S.bank[c] = PILE[n]; }); S.bank.y = GOLD;
+  seats.forEach(w => { S.P[w] = {tok:{w:0,u:0,g:0,r:0,k:0,y:0}, cards:[], res:[], hid:[], nob:[]}; });
+  for (const l of [1,2,3]){ S.decks[l] = shuffle(CARDS.filter(c => c.l === l).map(c => c.id), S); for (let k = 0; k < SHOW; k++) S.mkt[l].push(S.decks[l].pop()); }
+  S.nobles = shuffle(NOBLES.map(x => x.id), S).slice(0, n + 1).sort((a, b) => a - b);
+  S.first = S.turn = seats[Math.floor(rand(S) * n)];
+  log(S, null, 'The table is set for ' + n + ' players. ' + S.names[S.first] + ' goes first.');
+  S.cp = snap(S);
+  return S;
+}
+function snap(S){ const k = Object.assign({}, S); delete k.cp; delete k.hist; delete k.log; delete k.fx; return JSON.stringify(k); }
+
+// ---- derived values
+function bonus(p){ const b = {w:0,u:0,g:0,r:0,k:0}; p.cards.forEach(id => { b[CARDS[id].c]++; }); return b; }
+function points(p){ return p.cards.reduce((s, id) => s + CARDS[id].p, 0) + p.nob.length * NOBLE_PTS; }
+function cardPts(p){ return p.cards.reduce((s, id) => s + CARDS[id].p, 0); }
+function quote(S, who, id){
+  const p = S.P[who], c = CARDS[id], b = bonus(p), need = {}, pay = {}; let short = 0, total = 0;
+  for (const t of COLORS){ const n = Math.max(0, (c.cost[t] || 0) - b[t]);
+    if (n){ need[t] = n; total += n; const use = Math.min(n, p.tok[t]); if (use) pay[t] = use; short += n - use; } }
+  if (short) pay.y = short;
+  return {need, pay, total, gold:short, ok:short <= p.tok.y, missing:Math.max(0, short - p.tok.y)};
+}
+function cardAt(S, slot){ const [l, k] = slotLK(slot); return S.mkt[l][k]; }
+const actor = S => S.phase === 'over' ? null : S.turn;
+const meets = (p, N) => { const b = bonus(p); return COLORS.every(c => b[c] >= (N.req[c] || 0)); };
+const visitors = (S, who) => S.nobles.filter(r => meets(S.P[who], NOBLES[r]));
+// A take is either 2 of one colour (pile of 4 or more) or 1-3 different colours: exactly 3 when 3 or more colours are left.
+function takeOK(S, cols){
+  if (!Array.isArray(cols) || !cols.length || cols.length > 3) return false;
+  if (cols.some(c => !COLORS.includes(c) || !(S.bank[c] > 0))) return false;
+  const avail = COLORS.filter(c => S.bank[c] > 0).length;
+  if (cols.length === 2 && cols[0] === cols[1]) return S.bank[cols[0]] >= 4;
+  if (new Set(cols).size !== cols.length) return false;
+  return cols.length === Math.min(3, avail);
+}
+function takes(S){
+  const out = [], av = COLORS.filter(c => S.bank[c] > 0), want = Math.min(3, av.length);
+  const rec = (start, cur) => { if (cur.length === want){ out.push(cur.slice()); return; } for (let i = start; i < av.length; i++){ cur.push(av[i]); rec(i + 1, cur); cur.pop(); } };
+  if (want) rec(0, []);
+  COLORS.forEach(c => { if (S.bank[c] >= 4) out.push([c, c]); });
+  return out;
+}
+function reservable(S){ const out = []; for (let s = 0; s < 3 * SHOW; s++) if (cardAt(S, s) != null) out.push(s); [1,2,3].forEach(l => { if (S.decks[l].length) out.push('D' + l); }); return out; }
+const canReserve = (S, who) => S.P[who].res.length < MAXRES && reservable(S).length > 0;
+function buyable(S, who){ const out = []; for (let s = 0; s < 3 * SHOW; s++){ const id = cardAt(S, s); if (id != null && quote(S, who, id).ok) out.push(s); } S.P[who].res.forEach((id, i) => { if (quote(S, who, id).ok) out.push('R' + i); }); return out; }
+const canMain = (S, who) => takes(S).length > 0 || canReserve(S, who) || buyable(S, who).length > 0;
+function srcCard(S, who, src){ if (typeof src === 'string' && src[0] === 'R') return S.P[who].res[+src.slice(1)]; return cardAt(S, src); }
+function refillSlot(S, slot){ const [l, k] = slotLK(slot); S.mkt[l][k] = S.decks[l].length ? S.decks[l].pop() : null; if (S.mkt[l][k] != null) S.fx.push({k:'deal', slot}); }
+// Standings: most points, then fewest cards bought.
+function standings(S){ return S.seats.slice().sort((a, b) => points(S.P[b]) - points(S.P[a]) || S.P[a].cards.length - S.P[b].cards.length); }
+
+// After a main action or a resolved choice: return tokens over 10, then a patron visit, then the end of the turn.
+function settle(S){
+  const who = S.turn, me = S.P[who];
+  if (tokTotal(me) > MAXTOK){ S.pend = [{k:'discard'}]; S.phase = 'pend'; return; }
+  if (!S.visited){ const v = visitors(S, who);
+    if (v.length === 1){ takeNoble(S, who, v[0]); }
+    else if (v.length > 1){ S.pend = [{k:'noble', opts:v}]; S.phase = 'pend'; return; } }
+  S.pend = []; delete S.visited;
+  if (!S.final && points(me) >= GOAL){ S.final = true; S.fx.push({k:'final', who}); log(S, who, 'reaches ' + points(me) + ' points! The round finishes so everyone gets the same number of turns.'); }
+  const nx = nextSeat(S, who);
+  if (S.final && nx === S.first){
+    const st = standings(S), top = st[0], tp = points(S.P[top]), tc = S.P[top].cards.length;
+    const win = st.filter(w => points(S.P[w]) === tp && S.P[w].cards.length === tc);
+    const tied = st.filter(w => points(S.P[w]) === tp).length > 1;
+    S.winner = {who:win, pts:tp, how: win.length > 1 ? 'shared' : tied ? 'cards' : 'points'};
+    S.phase = 'over';
+    log(S, null, win.length > 1 ? win.map(w => S.names[w]).join(' and ') + ' share the win with ' + tp + ' points.' : S.names[top] + ' wins with ' + tp + ' points' + (tied ? ' (fewest cards breaks the tie)' : '') + '!');
+    S.fx.push({k:'win', who:win});
+    return;
+  }
+  S.phase = 'turn'; S.turn = nx; S.turnNo++;
+  if (nx === S.first) S.round++;
+  S.hist = (S.hist || []).concat([S.cp]).slice(-12);
+  S.moved = 0; S.cp = snap(S);
+}
+function takeNoble(S, who, r){
+  S.nobles = S.nobles.filter(x => x !== r); S.P[who].nob.push(r); S.visited = true;
+  S.fx.push({k:'noble', who, r}); log(S, who, 'is visited by ' + NOBLES[r].n + ' (' + NOBLE_PTS + ' points).');
+}
+
+function apply(S0, a){
+  if (a.type === 'undo') return undo(S0, a.by);
+  const who = actor(S0);
+  if (!who) throw new Error('The game is over');
+  const S = clone(S0); S.v = S0.v + 1; S.fx = []; S.moved = (S0.moved || 0) + 1; S.lastActor = who;
+  const me = S.P[who];
+  switch (a.type){
+    case 'take': {
+      if (S0.phase !== 'turn') throw new Error('Not now');
+      if (!takeOK(S0, a.cols)) throw new Error(a.cols && a.cols.length === 2 && a.cols[0] === a.cols[1] ? 'Two of one colour needs at least 4 in that pile' : 'Take 3 different colours, or 2 of one colour from a pile of 4 or more');
+      a.cols.forEach(c => { S.bank[c]--; me.tok[c]++; });
+      S.fx.push({k:'take', who, cols:a.cols.slice()});
+      log(S, who, 'takes ' + a.cols.map(c => CN[c]).join(', ') + '.');
+      settle(S); return S;
+    }
+    case 'reserve': {
+      if (S0.phase !== 'turn') throw new Error('Not now');
+      if (me.res.length >= MAXRES) throw new Error('You can hold at most 3 reserved cards');
+      let id;
+      const gold = S.bank.y > 0;
+      if (typeof a.from === 'string' && a.from[0] === 'D'){ const l = +a.from[1]; if (!S.decks[l] || !S.decks[l].length) throw new Error('That deck is empty'); id = S.decks[l].pop(); me.hid.push(id); S.fx.push({k:'reserve', who, id, deck:l, gold}); log(S, who, 'reserves the top card of the level ' + l + ' deck (kept secret)' + (gold ? ' and takes a gold.' : '. No gold is left.')); }
+      else { id = cardAt(S, a.from); if (id == null) throw new Error('No card there'); refillSlot(S, a.from); S.fx.push({k:'reserve', who, id, slot:a.from, gold}); log(S, who, 'reserves ' + CARDS[id].n + (gold ? ' and takes a gold.' : '. No gold is left.')); }
+      if (gold){ S.bank.y--; me.tok.y++; }
+      me.res.push(id);
+      settle(S); return S;
+    }
+    case 'buy': {
+      if (S0.phase !== 'turn') throw new Error('Not now');
+      const id = srcCard(S, who, a.src); if (id == null) throw new Error('No card there');
+      const C = CARDS[id], q = quote(S, who, id);
+      if (!q.ok) throw new Error('You can’t afford that yet');
+      for (const [t, n] of Object.entries(q.pay)){ me.tok[t] -= n; S.bank[t] += n; }
+      if (typeof a.src === 'string'){ me.res.splice(+a.src.slice(1), 1); me.hid = me.hid.filter(x => x !== id); }
+      else refillSlot(S, a.src);
+      me.cards.push(id);
+      S.fx.push({k:'buy', who, id, src:a.src, pay:q.pay});
+      const paid = Object.entries(q.pay).map(([t, n]) => n + ' ' + CN[t]).join(', ');
+      log(S, who, 'buys ' + C.n + (typeof a.src === 'string' ? ' from their reserve' : '') + (paid ? ' for ' + paid : ' for free (bonuses cover it)') + '.');
+      settle(S); return S;
+    }
+    case 'discard': {
+      const pd = S.pend[0]; if (S0.phase !== 'pend' || !pd || pd.k !== 'discard') throw new Error('Nothing to return');
+      if (!me.tok[a.c]) throw new Error('You don’t have that token');
+      me.tok[a.c]--; S.bank[a.c]++; S.fx.push({k:'discard', who, c:a.c});
+      log(S, who, 'returns a ' + CN[a.c] + ' (10-token limit).');
+      settle(S); return S;
+    }
+    case 'noble': {
+      const pd = S.pend[0]; if (S0.phase !== 'pend' || !pd || pd.k !== 'noble') throw new Error('No patron to choose');
+      if (!pd.opts.includes(a.r)) throw new Error('That patron can’t visit you');
+      takeNoble(S, who, a.r); settle(S); return S;
+    }
+    case 'pass': {
+      if (S0.phase !== 'turn' || canMain(S0, who)) throw new Error('You can still act');
+      log(S, who, 'can’t do anything and passes.'); settle(S); return S;
+    }
+  }
+  throw new Error('Unknown move');
+}
+// Take-back: return to the start of the current turn, or if nothing has happened yet this turn, the start of the previous one.
+function canUndo(S){ return !!(S && ((S.moved || 0) > 0 || (S.hist && S.hist.length))); }
+function undo(S0, by){
+  if (!canUndo(S0)) throw new Error('Nothing to take back');
+  const hist = (S0.hist || []).slice(); const cp = (S0.moved || 0) > 0 ? S0.cp : hist.pop();
+  const R = JSON.parse(cp); R.cp = cp; R.hist = hist; R.moved = 0;
+  R.v = S0.v + 1; R.names = S0.names; R.created = S0.created; R.log = S0.log.slice();
+  R.fx = [{k:'undo', by:by || null, turn:R.turn}];
+  log(R, by || null, by ? 'takes back a move. It’s ' + R.names[R.turn] + '’s turn again.' : 'A move was taken back. It’s ' + R.names[R.turn] + '’s turn again.');
+  return R;
+}
+// Every legal move right now (tests, bots and the coach use this)
+function legal(S){
+  const out = [], who = actor(S); if (!who) return out;
+  const me = S.P[who];
+  if (S.phase === 'pend'){
+    const pd = S.pend[0];
+    if (pd.k === 'discard') TOKS.forEach(t => { if (me.tok[t]) out.push({type:'discard', c:t}); });
+    if (pd.k === 'noble') pd.opts.forEach(r => out.push({type:'noble', r}));
+    return out;
+  }
+  takes(S).forEach(cols => out.push({type:'take', cols}));
+  if (canReserve(S, who)) reservable(S).forEach(f => out.push({type:'reserve', from:f}));
+  buyable(S, who).forEach(src => out.push({type:'buy', src}));
+  if (!out.length) out.push({type:'pass'});
+  return out;
+}
+
+return {kind:'c', COLORS, TOKS, CN, SEATS, GOAL, MAXTOK, MAXRES, SHOW, PILE, GOLD, CARDS, NOBLES, slotOf, slotLK, clone, newGame, apply, actor, legal,
+  bonus, points, cardPts, quote, cardAt, takeOK, takes, reservable, canReserve, buyable, canMain, canUndo, tokTotal, srcCard, visitors, meets, standings, nextSeat, seatsOf};
+})();
+/*@@CLASSIC-END@@*/
 /*@@PROTO-BEGIN@@*/
 // ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
 const P = (() => {
 const b36 = (n, w) => n.toString(36).padStart(w, '0');
 // FNV-1a over a canonical snapshot of everything that matters for play (not names, log or UI state)
 function canon(S){
+  if (S.kind === 'c') return JSON.stringify([S.turn, S.phase, S.bank, S.decks, S.mkt, S.nobles, S.pend, S.final, S.winner, S.P, S.rng, S.turnNo, S.moved, S.first, S.visited || 0]);
   return JSON.stringify([S.turn, S.phase, S.step, S.board, S.bag, S.decks, S.pyr, S.royals, S.priv, S.pend, S.again, S.winner, S.P, S.rng, S.turnNo, S.moved]);
 }
 function fnv(str){ let h = 0x811c9dc5; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
@@ -615,12 +899,39 @@ const check = S => (fnv(canon(S)) % 36).toString(36);
 const shortHash = s => b36(fnv('fd:' + s) % 1679616, 4);
 const stateHash = S => b36(fnv(canon(S)) % 1679616, 4).toUpperCase();
 function newGid(){ let g = ''; const a = new Uint8Array(5); (self.crypto || crypto).getRandomValues(a); for (const x of a) g += (x % 36).toString(36); return g; }
-const cleanName = s => String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '').trim().slice(0, 8);
+const cleanName = s => String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '').trim().slice(0, 8).trim();
 const c36 = n => n.toString(36);
 const RESC = 'rst';            // reserved card 0..2 when buying
 const DECKC = 'xyz';           // decks 1..3 when reserving
 // action <-> code (1-4 chars)
+// Classic table: t + colours (twur, tuu) · v + slot or deck x/y/z · b + slot or reserve r/s/t · d + colour · k + patron · n · u
+function encodeC(S, a){
+  switch (a.type){
+    case 'take': return 't' + a.cols.join('');
+    case 'reserve': return 'v' + (typeof a.from === 'string' ? DECKC[+a.from[1] - 1] : c36(a.from));
+    case 'buy': return 'b' + (typeof a.src === 'string' ? RESC[+a.src.slice(1)] : c36(a.src));
+    case 'discard': return 'd' + a.c;
+    case 'noble': return 'k' + c36(a.r);
+    case 'pass': return 'n';
+    case 'undo': return 'u' + (a.by || '-');
+  }
+  throw new Error('Unencodable move');
+}
+function decodeC(S, code){
+  const k = code[0], r = code.slice(1);
+  switch (k){
+    case 't': return {type:'take', cols:[...r]};
+    case 'v': return {type:'reserve', from: DECKC.includes(r) ? 'D' + (DECKC.indexOf(r) + 1) : parseInt(r, 36)};
+    case 'b': return {type:'buy', src: RESC.includes(r) ? 'R' + RESC.indexOf(r) : parseInt(r, 36)};
+    case 'd': return {type:'discard', c:r};
+    case 'k': return {type:'noble', r:parseInt(r, 36)};
+    case 'n': return {type:'pass'};
+    case 'u': return {type:'undo', by: r === '-' ? null : r};
+  }
+  throw new Error('Unknown move code ' + code);
+}
 function encode(S, a){
+  if (S && S.kind === 'c') return encodeC(S, a);
   switch (a.type){
     case 'favor': return 'f' + c36(a.cell);
     case 'refill': return 'r';
@@ -637,6 +948,7 @@ function encode(S, a){
   throw new Error('Unencodable move');
 }
 function decode(S, code){
+  if (S && S.kind === 'c') return decodeC(S, code);
   const k = code[0], r = code.slice(1);
   switch (k){
     case 'f': return {type:'favor', cell:parseInt(r, 36)};
@@ -653,11 +965,15 @@ function decode(S, code){
   }
   throw new Error('Unknown move code ' + code);
 }
+// The starting state for a game record (duel, or the classic table with G.n players)
+const isClassic = G => !!(G && G.kind === 'c');
+const engOf = G => isClassic(G) ? EC : E;
+function fresh(G){ return isClassic(G) ? EC.newGame({gid:G.gid, n:G.n, names:G.names, created:G.created}) : E.newGame({gid:G.gid, a:G.names.A, b:G.names.B, created:G.created}); }
 // Build the state for a game record: G = {gid, names, moves:[code...]}
 function replay(G, upto){
-  let S = E.newGame({gid:G.gid, a:G.names.A, b:G.names.B, created:G.created});
+  let S = fresh(G); const X = engOf(G);
   const n = upto == null ? G.moves.length : upto;
-  for (let i = 0; i < n; i++) S = E.apply(S, decode(S, G.moves[i]));
+  for (let i = 0; i < n; i++) S = X.apply(S, decode(S, G.moves[i]));
   return S;
 }
 // ---- messages (each <= 16 chars)
@@ -668,6 +984,14 @@ const msgX = (G, seat) => 'X' + G.gid + seat;
 const msgY = (G, seat) => 'Y' + G.gid + seat;
 const msgR = (G, i) => 'R' + G.gid + b36(i, 2) + Math.random().toString(36).slice(2, 5).padEnd(3, '0');   // catch-up request from index i (random tag so it never looks like our own echo)
 const msgA = (G, seat, key) => 'A' + G.gid + seat + (key || '-');   // push-alert topic for that seat (9 chars) or '-' for off
+// Classic table lobby. L: host's invite (version, host's tag, name) · Q: a phone asks to sit (tag, name)
+// P: the host seats a player (seat, tag, name; tag '-' = empty seat) · G: the host starts with n players.
+// The tag is one random character per phone, so two guests with the same name can be told apart.
+const msgL = (G, tag) => 'L' + G.gid + '1' + tag + cleanName((G.names || {})[G.mySeat || 'A']);
+const msgQ = (G, tag, name) => 'Q' + G.gid + tag + cleanName(name);
+const msgP = (G, seat) => { const r = (G.roster || {})[seat]; return 'P' + G.gid + seat + (r && r.t ? r.t + cleanName(r.n) : '-'); };
+const msgG = G => 'G' + G.gid + G.n;
+const newTag = () => { const a = new Uint8Array(1); (self.crypto || crypto).getRandomValues(a); return (a[0] % 36).toString(36); };
 function parse(t){
   t = String(t || '').trim(); if (t.length < 7 || t.length > 16) return null;
   const type = t[0], gid = t.slice(1, 6); if (!/^[0-9a-z]{5}$/.test(gid)) return null;
@@ -675,12 +999,16 @@ function parse(t){
   if (type === 'N'){ if (rest.length < 2 || !/[AB]/.test(rest[1])) return null; return {type, gid, opts:rest[0], hostSeat:rest[1], name:cleanName(rest.slice(2)) || 'Host'}; }
   if (type === 'J') return {type, gid, name:cleanName(rest) || 'Guest'};
   if (type === 'M'){ if (rest.length < 4) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36), code:rest.slice(2, -1), chk:rest.slice(-1)}; }
-  if (type === 'X' || type === 'Y'){ if (!/^[AB]$/.test(rest)) return null; return {type, gid, seat:rest}; }
+  if (type === 'X' || type === 'Y'){ if (!/^[A-D]$/.test(rest)) return null; return {type, gid, seat:rest}; }
+  if (type === 'L'){ if (!/^1[0-9a-z]/.test(rest)) return null; return {type, gid, tag:rest[1], name:cleanName(rest.slice(2)) || 'Host'}; }
+  if (type === 'Q'){ if (!/^[0-9a-z]/.test(rest)) return null; return {type, gid, tag:rest[0], name:cleanName(rest.slice(1)) || 'Guest'}; }
+  if (type === 'P'){ if (!/^[A-D]([0-9a-z]|-$)/.test(rest)) return null; return {type, gid, seat:rest[0], tag:rest[1] === '-' ? null : rest[1], name:rest[1] === '-' ? null : (cleanName(rest.slice(2)) || 'Player')}; }
+  if (type === 'G'){ if (!/^[234]$/.test(rest)) return null; return {type, gid, n:+rest}; }
   if (type === 'R'){ if (!/^[0-9a-z]{2}([0-9a-z]{3})?$/.test(rest)) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36)}; }
-  if (type === 'A'){ if (!/^[AB]([0-9a-z]{9}|-)$/.test(rest)) return null; return {type, gid, seat:rest[0], key:rest[1] === '-' ? null : rest.slice(1)}; }
+  if (type === 'A'){ if (!/^[A-D]([0-9a-z]{9}|-)$/.test(rest)) return null; return {type, gid, seat:rest[0], key:rest[1] === '-' ? null : rest.slice(1)}; }
   return null;
 }
-return {encode, decode, replay, check, shortHash, stateHash, newGid, cleanName, msgN, msgJ, msgM, msgX, msgY, msgA, msgR, parse, fnv};
+return {encode, decode, replay, fresh, engOf, isClassic, check, shortHash, stateHash, newGid, cleanName, newTag, msgN, msgJ, msgM, msgX, msgY, msgA, msgR, msgL, msgQ, msgP, msgG, parse, fnv};
 })();
 /*@@PROTO-END@@*/
 /*@@NET-BEGIN@@*/
@@ -898,7 +1226,7 @@ savePrefs();
 let games = LS.get('games', {}) || {};
 let G = null, S = null, applied = 0;
 let myName = LS.get('name', '');
-const ui = {sheet:null, sel:[], goldSel:null, resFrom:null, gate:null, lastActor:null, overSeen:null, toastQ:[], lastFx:0, rects:null, cardHTML:null, home:true,
+const ui = {kind:LS.get('kind', 'd'), csel:[], sheet:null, sel:[], goldSel:null, resFrom:null, gate:null, lastActor:null, overSeen:null, toastQ:[], lastFx:0, rects:null, cardHTML:null, home:true,
   joining:null, invite:null, hseat:'A', joinBox:false, turnBase:null, recap:null, peek:false, dsel:{}};
 const seat = () => G && G.role !== 'local' ? G.mySeat : null;
 
@@ -971,19 +1299,27 @@ function cardFace(id, o = {}){
   const C = CARDS[id];
   const bon = C.c ? gem(C.c).repeat(C.b) : (C.ab === 'm' || C.ab === 'M') ? ic('mimic') : '';
   return `<div class="card ${cardCls(C)} ${o.cls || ''}" ${o.attrs || ''} style="${cvar(C.c)};${o.style || ''}" role="button" tabindex="0" aria-label="${esc(C.n)}">
-    <div class="band"><span class="pts">${C.p || ''}</span><span class="bon">${bon}</span>${C.cr ? `<span class="crw">${ic('crown').repeat(C.cr)}</span>` : ''}</div>
-    <div class="abil">${C.ab && C.ab !== 'm' ? abIc(C.ab === 'M' ? 't' : C.ab) : ''}</div><div class="cost">${costHTML(C)}</div>${o.tag || ''}</div>`;
+    <div class="band"><span class="pts">${C.p || ''}</span>${C.cr ? `<span class="crw" aria-label="${C.cr} crown${C.cr > 1 ? 's' : ''}">${ic('crown').repeat(C.cr)}</span>` : ''}<span class="bon ${C.c && C.b > 1 ? 'two' : ''}">${bon}</span></div>
+    <div class="abil">${C.ab && C.ab !== 'm' ? abIc(C.ab === 'M' ? 't' : C.ab) : C.c ? gem(C.c, 'class="wm"').replace('class="gem" ', '') : ''}</div><div class="cost">${costHTML(C)}</div>${o.tag || ''}</div>`;
 }
 
+// A deck is drawn as a stack of card backs: the fuller it is, the thicker the stack.
+function deckHTML(l, n, o = {}){
+  const L = n ? Math.min(7, 1 + Math.floor(n / 5)) : 0;
+  const st = Array.from({length:L}, (_, i) => `${(i + 1) * 1.5}px ${(i + 1) * 1.5}px 0 ${i % 2 ? '#2a0f30' : '#ecd9a8'}`).join(',') || '0 0 0 transparent';
+  const tag = o.act ? 'button' : 'span';
+  return `<${tag} class="deck lv${l} ${n ? '' : 'empty'} ${o.cls || ''}" ${o.act ? `id="deck-${l}" data-act="${o.act}" data-l="${l}"` : ''} style="--L:${L};--stack:${st};${o.style || ''}" aria-label="Level ${l} deck, ${n} card${n === 1 ? '' : 's'}"><span class="dback"><span class="dnum">${'I'.repeat(l)}</span><span class="dcount">${n || 'empty'}</span></span></${tag}>`;
+}
+const deckIcon = (l, n) => `<span style="--cw:58px;display:block;flex:none">${deckHTML(l, n)}</span>`;
 // ---------- perspective ----------
-const actorNow = () => S ? E.actor(S) : null;
+const actorNow = () => S ? P.engOf(G).actor(S) : null;
 const isNet = () => !!(G && G.role !== 'local');
 const watching = () => !!(isNet() && G.oneSeat && G.oneSeat !== G.mySeat);
 function viewSeat(){ if (!S) return 'A'; if (isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if (prefs.flip){ const a = actorNow(); if (a) return a; return ui.lastActor || G.mySeat || 'A'; } return (G && G.mySeat) || 'A'; }
 function canAct(){ const a = actorNow(); if (!a || !G) return false; if (G.role === 'local') return true; if (!G.mySeat) return false; if (G.oneSeat) return G.oneSeat === G.mySeat; return a === G.mySeat; }
 const nm = w => esc(S.names[w]);
 const pricer = () => canAct() ? actorNow() : viewSeat();
-const modeLabel = () => !G ? '' : G.role === 'local' ? 'one phone' : watching() ? 'watching live' : G.oneSeat ? 'one phone (both sides)' : 'two phones';
+const modeLabel = () => !G ? '' : G.role === 'local' ? 'one phone' : watching() ? 'watching live' : G.oneSeat ? (CL() ? 'one phone (all seats)' : 'one phone (both sides)') : CL() ? (G.mySeat ? (G.n || 2) + ' phones' : 'watching') : 'two phones';
 // Can this viewer see that player's secret reserved cards?
 function seesSecrets(who){ if (!G) return false; if (G.role === 'local') return viewSeat() === who; return G.mySeat === who; }
 const myTurnFree = () => canAct() && S.phase === 'turn';
@@ -1072,8 +1408,10 @@ function coachContent(){
 // ---------- rendering ----------
 function render(prev){
   const app = $('#app');
+  if (G && !ui.home && CL() && !G.started){ app.innerHTML = lobbyHTML(); renderLayer(); return; }
   if (!S || ui.home){ app.innerHTML = homeHTML(); renderLayer(); return; }
   if (prev && prev.id === S.id) captureRects(); else { ui.rects = null; ui.cardHTML = null; }
+  if (CL()){ app.innerHTML = classicHTML(); renderLayer(); runFx(prev); return; }
   const vs = viewSeat(), os = E.opp(vs);
   const top = `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
     <h1>Facet Duel<small>${S.phase === 'over' ? 'Game over' : 'Turn ' + S.turnNo} · ${modeLabel()}</small></h1>
@@ -1119,7 +1457,7 @@ function vaultHTML(who, isMe){
     return hidden ? `<button class="mini back" id="res-${who}-${k}" data-act="resinfo" data-who="${who}" data-k="${k}" aria-label="Secret reserved card">${'I'.repeat(C.l)}</button>`
       : `<button class="mini face ${can ? 'can' : ''}" id="res-${who}-${k}" style="${C.c ? cvar(C.c) : '--c:#c7963a;--ct:#3a2600'}" data-act="resinfo" data-who="${who}" data-k="${k}" aria-label="Reserved: ${esc(C.n)}">${C.p || ''}${C.c ? '' : '★'}</button>`; }).join('');
   return `<section class="vault ${isMe ? 'me' : 'opp'} ${act ? 'active' : ''}" id="v-${who}" aria-label="${nm(who)}'s vault">
-   <div class="vrow1"><button class="pname" data-act="vault" data-who="${who}" style="text-align:left">${nm(who)}</button>${act ? `<span class="turnpip">${S.phase === 'pend' ? 'choosing' : 'turn'}</span>` : ''}
+   <div class="vrow1"><button class="pname" data-act="vault" data-who="${who}" style="text-align:left">${nm(who)}</button>${act ? `<span class="turnpip">turn</span>` : ''}
     <button class="goal ${pts >= 15 ? 'hot' : ''}" id="pts-${who}" data-act="goals" aria-label="Points">${ic('star')}${pts}<small>/20</small></button>
     <button class="goal ${cr >= 7 ? 'hot' : ''}" data-act="goals" aria-label="Crowns">${ic('crown')}${cr}<small>/10</small></button>
     <button class="goal ${bc.n >= 7 ? 'hot' : ''}" data-act="goals" aria-label="Best colour">${gem(bc.c)}${bc.n}<small>/10</small></button></div>
@@ -1139,7 +1477,7 @@ function courtHTML(){
 }
 function coachHTML(){
   if (!prefs.coach) return '';
-  const c = coachContent(); if (!c) return '';
+  const c = CL() ? cCoachContent() : coachContent(); if (!c) return '';
   const sg = (c.sg || []).map((s, k) => `<button class="sug" data-act="sug" data-k="${k}"><b>Try: ${esc(s.label)}</b>${s.why ? ' — ' + s.why : ''}</button>`).join('');
   ui.sugs = c.sg || [];
   return `<section class="coach" aria-live="polite">${MAG}<div><h3 class="mar">${c.t}</h3><p>${c.p}</p>${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
@@ -1147,7 +1485,7 @@ function coachHTML(){
 function cardTag(id, who){
   if (!(canAct() && S.phase === 'turn')) return '';
   const q = E.quote(S, who, id);
-  if (!q.mimicOK) return '<i class="tag no">needs bonus</i>';
+  if (!q.mimicOK) return '<i class="tag no" title="Needs a coloured bonus card first">✕</i>';
   return q.ok ? `<i class="tag ok">${ic('check')}</i>` : `<i class="tag no">−${q.missing}</i>`;
 }
 function shelfHTML(){
@@ -1157,7 +1495,7 @@ function shelfHTML(){
       const can = canAct() && S.phase === 'turn' && E.quote(S, who, id).ok && !E.mustRefill(S);
       return cardFace(id, {cls:(can ? 'can' : '') + (ui.resFrom === slot ? ' res' : ''), attrs:`id="slot-${slot}" data-act="card" data-slot="${slot}"`, tag:cardTag(id, who)}); }).join('');
     const n = S.decks[l].length;
-    return `<div class="srow"><button class="deck ${n ? '' : 'empty'} ${ui.resFrom === 'D' + l ? 'res' : ''}" id="deck-${l}" data-act="deck" data-l="${l}" aria-label="Level ${l} deck, ${n} cards">${'I'.repeat(l)}<small>${n}</small></button><div class="cards">${cards}</div></div>`;
+    return `<div class="srow">${deckHTML(l, n, {act:'deck', cls:ui.resFrom === 'D' + l ? 'res' : ''})}<div class="cards">${cards}</div></div>`;
   }).join('');
   return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">Tap a card to buy or reserve</span></div><section class="shelf">${rows}</section>`;
 }
@@ -1189,19 +1527,21 @@ function homeHTML(){
    <use href="#gm-p" x="40" y="40" width="30" height="30"/><use href="#gm-y" x="368" y="34" width="38" height="38"/><use href="#gm-y" x="380" y="150" width="28" height="28"/><use href="#gm-p" x="30" y="150" width="24" height="24"/>
    ${gemsRow}<path d="M150 60l8-14 8 14z M276 60l8-14 8 14z" fill="#f3dc9f" opacity=".7"/></svg>`;
   const list = Object.values(games).sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const snd = SND.available();
-  return `<div class="home"><div class="trim"></div>${hero}<h1 class="mar">Facet Duel</h1><p class="tag2">Two gem-cutters, one velvet tray. Outbid, outwit, outshine.</p>
-   <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+  const snd = SND.available(), cl = ui.kind === 'c';
+  return `<div class="home"><div class="trim"></div>${hero}<h1 class="mar">Facet Duel</h1><p class="tag2">${cl ? 'Two to four gem merchants, one bank. First to 15 points ends the round.' : 'Two gem-cutters, one velvet tray. Outbid, outwit, outshine.'}</p>
+   <div class="panel"><div class="seg kindseg" role="tablist"><button data-act="kind" data-k="d" class="${cl ? '' : 'on'}" role="tab" aria-selected="${!cl}">Duel<small>2 players</small></button><button data-act="kind" data-k="c" class="${cl ? 'on' : ''}" role="tab" aria-selected="${cl}">Classic table<small>2–4 players</small></button></div>
+    <label for="myname">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd ? '<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>' : ''}</div>
     ${ui.joinBox ? `<div class="joinbox"><label for="jcode">Game code from the other phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn gold" data-act="joingo" style="flex:none">Join</button></div></div>` : ''}
-    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button><button class="btn alt" data-act="alerts" id="homealerts">${ic('bell')} Turn alerts: ${prefs.alerts ? 'on' : 'off'}<small>${prefs.alerts ? 'ntfy push when it’s your turn, in every two-phone game' : 'Get an ntfy push when it’s your turn'}</small></button></div>
-    <details class="adv"><summary>Options</summary>
+    ${ui.joinBox && cl ? '<p class="sub" style="margin:6px 0 0">Joining works the same for both games: type the code from the host’s phone.</p>' : ''}
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone${cl ? '<small>2 to 4 players share this phone</small>' : ''}</button><button class="btn alt" data-act="alerts" id="homealerts">${ic('bell')} Turn alerts: ${prefs.alerts ? 'on' : 'off'}<small>${prefs.alerts ? 'ntfy push when it’s your turn, in every two-phone game' : 'Get an ntfy push when it’s your turn'}</small></button></div>
+    ${cl ? '' : `<details class="adv"><summary>Options</summary>
      <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat === 'A' ? 'on' : ''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat === 'B' ? 'on' : ''}">Player 2</button></div>
      <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2', 'Player 2'))}" autocomplete="off">
-    </details>
+    </details>`}
     <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#6a3d00;min-height:40px">How to play</button> · <button data-act="rules" style="text-decoration:underline;color:#6a3d00;min-height:40px">Rules</button></p></div>
-   ${list.length ? `<div class="panel" style="margin-top:14px"><h3 class="mar" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : (g.net.internet ? 'Online' : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : ''}
+   ${list.length ? `<div class="panel" style="margin-top:14px"><h3 class="mar" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${CL(g) ? '<span class="kindtag">Classic</span> ' : ''}${esc(gameTitle(g))}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : (g.net.internet ? 'Online' : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -1211,17 +1551,23 @@ function renderLayer(){
   if (S && !ui.home){
     h += turnbarHTML();
     if (S.phase === 'over' && ui.overSeen !== S.v) h += overHTML();
-    else if (isNet() && !G.mySeat) h += waitJoinHTML();
+    else if (isNet() && !G.mySeat && !CL()) h += waitJoinHTML();
     else if (ui.gate) h += `<div class="gate"><div>${ui.recap && prefs.recap ? recapHTML(ui.recap, true) : ''}${MAG.replace('class="owl"', 'style="width:90px;height:90px"')}<h2 class="mar">Pass to ${nm(ui.gate)}</h2><p style="color:var(--dim)">It’s ${nm(ui.gate)}’s turn. The table turns to their side.</p><button class="btn gold" data-act="gateok" style="margin:16px auto 0;min-width:220px">I’m ${nm(ui.gate)}, let’s go</button></div></div>`;
-    else if (S.phase === 'pend' && !ui.peek && S.pend[0].k !== 'gem') h += choiceHTML();
+    else if (S.phase === 'pend' && !ui.peek && (CL() || S.pend[0].k !== 'gem')) h += CL() ? cChoiceHTML() : choiceHTML();
   }
   if (ui.sheet) h += sheetHTML();
   if (ui.invite && !ui.home) h += `<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn gold" data-act="invjoin">Join it</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
   if (ui.recap && prefs.recap && !ui.gate && !ui.sheet && S && !ui.home && !(S.phase === 'over' && ui.overSeen !== S.v)) h += recapHTML(ui.recap, false);
   if (ui.toastQ.length) h += `<div class="toast" role="status"><div class="tx">${MAG.replace('class="owl"', 'style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>`;
   L.innerHTML = h;
+  // overlays that were already showing keep still instead of replaying their entrance animation
+  const sig = n => n.className + '|' + ((n.querySelector('h2,b') || {}).textContent || '');
+  const prev = ui.layerSigs || new Set(), now = new Set();
+  for (const n of L.children){ const k = sig(n); now.add(k); if (prev.has(k)) n.classList.add('still'); }
+  ui.layerSigs = now;
 }
 function turnbarHTML(){
+  if (CL()) return cTurnbarHTML();
   const a = actorNow(), mine = canAct();
   let msg = '', small = '', btn = '';
   if (S.phase === 'over'){ const w = S.winner; msg = `${nm(w.who)} wins`; small = w.how === 'points' ? '20 points' : w.how === 'crowns' ? '10 crowns' : '10 points in ' + tn(w.c); btn = `<button class="pill" data-act="showover">Scores</button>`; }
@@ -1236,7 +1582,7 @@ function turnbarHTML(){
   const undo = canUndo() ? `<button class="pill ghost" data-act="undo" aria-label="Take back">${ic('undo')}</button>` : '';
   return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${undo}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
 }
-function canUndo(){ return !!(S && E.canUndo(S) && (isNet() ? !!seat() && !watching() : true)); }
+function canUndo(){ return !!(S && P.engOf(G).canUndo(S) && (isNet() ? !!seat() && !watching() : true)); }
 function waitJoinHTML(){
   return `<div class="scrim center"><div class="sheet"><h2 class="mar">Joining game ${G.gid}…</h2><p>Waiting for the host’s invite. ${G.net.internet ? 'Check the code matches the one on the other phone. If they just started, this takes a moment.' : ''}${G.net.sound ? ' Hold the phones close; ask the host to tap Resend in their Connection menu.' : ''}</p>
    <p class="sub" id="netst">${G.net.internet ? 'Internet: ' + NET.status : ''}</p>
@@ -1261,6 +1607,7 @@ function scoreRows(who){
   return {cards:p.cards.reduce((s, x) => s + CARDS[x.id].p, 0), roy:p.roy.reduce((s, r) => s + ROYALS[r].p, 0), total:E.points(p), crowns:E.crowns(p), best:Math.max(...COLORS.map(c => cp[c])), ncards:p.cards.length};
 }
 function overHTML(){
+  if (CL()) return cOverHTML();
   const w = S.winner, A = scoreRows('A'), B = scoreRows('B');
   const how = w.how === 'points' ? 'reached 20 points' : w.how === 'crowns' ? 'gathered 10 crowns' : 'earned 10 points in ' + tn(w.c) + ' cards';
   const rows = [['cards', 'Points on cards'], ['roy', 'Patron points'], ['total', 'Total points (20 wins)'], ['crowns', 'Crowns (10 wins)'], ['best', 'Best colour (10 wins)'], ['ncards', 'Cards bought']];
@@ -1274,10 +1621,14 @@ function overHTML(){
 function sheetHTML(){
   const s = ui.sheet; let h = '';
   const X = '<div class="sx"><button class="close" data-act="close" aria-label="Close">✕</button></div>';
-  if (s.k === 'card') h = cardSheet(s);
-  else if (s.k === 'deck') h = deckSheet(s.l);
-  else if (s.k === 'vault') h = vaultSheet(s.who);
+  const cl = CL() && S;
+  if (s.k === 'card') h = cl ? cCardSheet(s) : cardSheet(s);
+  else if (s.k === 'deck') h = cl ? cDeckSheet(s.l) : deckSheet(s.l);
+  else if (s.k === 'vault') h = cl ? cVaultSheet(s.who) : vaultSheet(s.who);
   else if (s.k === 'tokinfo') h = tokSheet(s.t, s.who);
+  else if (s.k === 'ctokinfo') h = cTokSheet(s.t);
+  else if (s.k === 'cnob') h = cNobleSheet(s.r);
+  else if (s.k === 'csetup') h = cSetupSheet();
   else if (s.k === 'royinfo') h = royalSheet(s.r);
   else if (s.k === 'favinfo') h = `<div class="shead">${ic('scroll').replace('class="ic"', 'class="ic" style="width:52px;height:52px"')}<div><h2 class="mar">Favors</h2><div class="sub">3 scrolls in the game</div></div></div>
      <p>On your turn, <b>before</b> your main action (and before refilling), spend any number of favors: each one takes 1 gem or pearl of your choice from the tray (not gold). It doesn’t need to be in a line.</p>
@@ -1287,9 +1638,9 @@ function sheetHTML(){
      <p>Tokens spent on cards, and tokens returned over the 10 limit, go into the bag. <b>Refilling</b> pours the whole bag back onto empty tray spaces, from the centre outward, in random order.</p>
      <p class="sub">Refilling is optional and free, but your rival gains a favor. If you can’t take, reserve or buy anything, you must refill.</p>
      <div class="box">${TOKS.filter(t => S.bag.includes(t)).map(t => `<span class="chip">${gem(t)} ${S.bag.filter(x => x === t).length}</span>`).join('') || 'Empty.'}</div>`;
-  else if (s.k === 'goals') h = goalsSheet();
+  else if (s.k === 'goals') h = cl ? cGoalsSheet() : goalsSheet();
   else if (s.k === 'menu') h = menuHTML();
-  else if (s.k === 'rules') h = rulesHTML();
+  else if (s.k === 'rules') h = classicHelp() ? cRulesHTML() : rulesHTML();
   else if (s.k === 'primer') h = primerHTML(s.n || 0);
   else if (s.k === 'log') h = `<h2 class="mar">Game log</h2><div>${S.log.slice().reverse().map(l => `<p style="border-bottom:1px solid #e6d5b0;padding-bottom:6px">${l.w ? '<b>' + nm(l.w) + '</b> ' : ''}${esc(l.t)}</p>`).join('')}</div>`;
   else if (s.k === 'link') h = linkSheet();
@@ -1342,7 +1693,7 @@ function cardSheet(s){
 function deckSheet(l){
   const n = S.decks[l].length, me = actorNow(), mine = canAct() && S.phase === 'turn' && !E.mustRefill(S);
   const golds = S.board.filter(t => t === 'y').length, can = mine && n && golds && S.P[me].res.length < 3;
-  return `<div class="shead"><span class="deck" style="width:44px;height:60px">${'I'.repeat(l)}</span><div><h2 class="mar">Level ${l} deck</h2><div class="sub">${n} card${n === 1 ? '' : 's'} left</div></div></div>
+  return `<div class="shead">${deckIcon(l, n)}<div><h2 class="mar">Level ${l} deck</h2><div class="sub">${n} card${n === 1 ? '' : 's'} left</div></div></div>
    <p>${l === 1 ? 'Cheap cards: mostly discounts, a few abilities.' : l === 2 ? 'Mid cards: more points, crowns, snatch and favor abilities.' : 'Expensive cards: big points and crowns.'} When a shelf card is bought or reserved, the top card of its deck replaces it.</p>
    ${mine ? `<div class="actions"><button class="btn gold" data-act="reserve" data-from="D${l}" ${can ? '' : 'disabled'}>Reserve the top card blind + take a gold${can ? '' : `<small>${!n ? 'Deck is empty' : !golds ? 'No gold on the tray' : 'You already hold 3 reserved cards'}</small>`}</button></div><p class="sub">A blind reserve stays secret from your rival until you buy it.</p>` : ''}`;
 }
@@ -1393,12 +1744,14 @@ function undoSheet(){
 function menuHTML(){
   const net = isNet();
   let link = '';
-  if (!net) link = `<p class="sub">Both players share this phone. Want to each use your own phone?</p><div class="actions"><button class="btn gold" data-act="upgrade">Play on two phones…</button></div>`;
+  if (!net) link = CL() ? `<p class="sub">Everyone shares this phone. Want to each use your own phone?</p><div class="actions"><button class="btn gold" data-act="upgrade">Play on more phones…</button></div>`
+    : `<p class="sub">Both players share this phone. Want to each use your own phone?</p><div class="actions"><button class="btn gold" data-act="upgrade">Play on two phones…</button></div>`;
   else {
-    link = `<p class="sub">Code <span class="code">${G.gid}</span> · you are <b>${nm(G.mySeat)}</b> · ${modeLabel()}</p><div class="actions"><button class="btn alt" data-act="link">Connection & sound…</button>`;
-    if (watching()) link += `<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
+    link = `<p class="sub">Code <span class="code">${G.gid}</span> · ${G.mySeat ? `you are <b>${nm(G.mySeat)}</b>` : 'watching'} · ${modeLabel()}</p><div class="actions"><button class="btn alt" data-act="link">Connection & sound…</button>`;
+    if (!G.mySeat) {}
+    else if (watching()) link += `<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
     else if (G.oneSeat) link += `<button class="btn gold" data-act="twophones">Switch back to two phones</button>`;
-    else link += `<button class="btn alt" data-act="onephone">Switch to one phone<small>this phone plays both sides; the other watches</small></button>`;
+    else link += `<button class="btn alt" data-act="onephone">Switch to one phone<small>${CL() ? 'this phone plays every seat; the others watch' : 'this phone plays both sides; the other watches'}</small></button>`;
     link += '</div>';
   }
   return `<h2 class="mar">Menu</h2><h3 class="mar">Phones</h3>${link}
@@ -1410,15 +1763,16 @@ function menuHTML(){
    <div class="row"><span>Turn recap<br><small class="sub">What changed for each player last turn</small></span><button class="switch ${prefs.recap ? 'on' : ''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
    <div class="row"><span>Push alerts on this phone<br><small class="sub">ntfy app notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>
    <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
-   ${net ? '' : `<h3 class="mar">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Player 1 name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Player 2 name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
+   ${net ? '' : `<h3 class="mar">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${(CL() ? S.seats : ['A','B']).map((w, i) => `<input type="text" id="rn${w}" maxlength="8" value="${nm(w)}" aria-label="Player ${i + 1} name">`).join('')}</div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
    <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
    <button class="btn alt" data-act="home">Home: all games</button><button class="btn alt" data-act="askrematch">New game, same players</button></div>`;
 }
 function linkSheet(){
   if (!isNet()) return `<h2 class="mar">One phone</h2><p>This game is pass-and-play on this phone. To use two phones, choose <b>Play on two phones</b>; the other phone catches up on every move so far.</p><div class="actions"><button class="btn gold" data-act="upgrade">Play on two phones…</button></div>`;
   const snd = SND.available();
-  return `<h2 class="mar">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> · you are <b>${nm(G.mySeat || G.hostSeat || 'A')}</b></p>
-   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Both phones should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
+  const meName = G.mySeat ? esc((G.names || {})[G.mySeat] || '') : (CL() ? '' : esc((G.names || {})[G.hostSeat || 'A'] || ''));
+  return `<h2 class="mar">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> · ${meName ? `you are <b>${meName}</b>` : 'no seat yet'}</p>
+   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. ${CL() ? 'Every phone' : 'Both phones'} should show the same code.</small></span><b id="shash">${S ? P.stateHash(S) : '—'}</b></div>
    <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${G.net.internet ? 'on' : ''}" data-act="tnet" aria-label="Internet"></button></div>
    ${snd ? `<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound ? 'on' : ''}" data-act="tsnd" aria-label="Sound"></button></div>
    <details class="adv"><summary>Sound settings & diagnostics</summary>
@@ -1429,7 +1783,7 @@ function linkSheet(){
    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="stest" ${SND.started ? '' : 'disabled'}>Test speaker</button><button class="btn alt" data-act="resendsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Resend by sound</button></div>
    <button class="btn alt" style="width:100%;margin-top:8px" data-act="fullsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Send the whole game by sound</button>
    <p class="diag" id="diag">${esc(SND.diag(' · move #' + G.moves.length))}</p></details>` : ''}
-   <div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${nm(E.opp(G.mySeat || 'A'))}: ${(G.alert || {})[E.opp(G.mySeat || 'A')] ? 'on' : 'off'}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>
+   <div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${(CL() ? EC.SEATS.filter(w => (G.names || {})[w] && w !== G.mySeat) : [E.opp(G.mySeat || 'A')]).map(w => `${esc((G.names || {})[w] || w)}: ${(G.alert || {})[w] ? 'on' : 'off'}`).join(' · ')}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>
    <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
    <p class="sub">After a long break (the relay keeps moves ~12 hours), tap Resend everything on either phone.</p>`;
 }
@@ -1442,8 +1796,9 @@ function listenSheet(){
 }
 function upgradeSheet(){
   const snd = SND.available(), seatSel = ui.upSeat || 'A', via = ui.upVia || 'internet';
-  return `<h2 class="mar">Play on two phones</h2><p class="sub">This phone becomes the host. The other phone joins and catches up on every move so far.</p>
-   <h3 class="mar">Who is holding this phone?</h3><div class="seg"><button data-act="upseat" data-s="A" class="${seatSel === 'A' ? 'on' : ''}">${nm('A')}</button><button data-act="upseat" data-s="B" class="${seatSel === 'B' ? 'on' : ''}">${nm('B')}</button></div>
+  const seats = CL() ? S.seats : ['A','B'];
+  return `<h2 class="mar">${CL() ? 'Play on more phones' : 'Play on two phones'}</h2><p class="sub">This phone becomes the host. ${CL() ? 'The other phones join with the code and catch up on every move so far. Each takes the seat with its own name, or the next free one.' : 'The other phone joins and catches up on every move so far.'}</p>
+   <h3 class="mar">Who is holding this phone?</h3><div class="seg" style="grid-template-columns:repeat(${seats.length},1fr)">${seats.map(w => `<button data-act="upseat" data-s="${w}" class="${seatSel === w ? 'on' : ''}">${nm(w)}</button>`).join('')}</div>
    <h3 class="mar">Connect by</h3><div class="seg" style="grid-template-columns:repeat(${snd ? 3 : 1},1fr)"><button data-act="upvia" data-v="internet" class="${via === 'internet' ? 'on' : ''}">Internet</button>${snd ? `<button data-act="upvia" data-v="sound" class="${via === 'sound' ? 'on' : ''}">Sound</button><button data-act="upvia" data-v="both" class="${via === 'both' ? 'on' : ''}">Both</button>` : ''}</div>
    <div class="actions"><button class="btn gold" data-act="upgo">Start hosting</button></div>`;
 }
@@ -1471,9 +1826,10 @@ const PRIMER = [
  ['Favors & refills', 'Favor scrolls let you grab single gems anywhere, before your main action. Refilling the tray from the bag gives your rival a favor, so time it well.'],
  ['Crowns & patrons', 'Crowns on cards win you a patron at 3 and 6 crowns. Ten crowns wins outright. Card abilities can grant another turn, a gem, a snatch or a favor.'],
  ['The coach has your back', 'Keep Mags the magpie on: she explains each moment, prices every card for you, warns about threats and suggests moves. Tap anything to see what it does.']];
-function primerHTML(n){ const [t, p] = PRIMER[n];
-  return `<div style="text-align:center">${MAG.replace('class="owl"', 'style="width:64px;height:64px"')}</div><h2 class="mar" style="text-align:center;padding:0">${t}</h2><p style="font-size:17px">${p}</p><p class="sub" style="text-align:center">${n + 1} / ${PRIMER.length}</p>
-   <div class="actions">${n < PRIMER.length - 1 ? `<button class="btn main" data-act="primer" data-n="${n + 1}">Next</button>` : `<button class="btn main" data-act="close">Let’s play</button>`}${n > 0 ? `<button class="btn alt" data-act="primer" data-n="${n - 1}">Back</button>` : ''}</div>`; }
+const classicHelp = () => G && !ui.home ? CL() : ui.kind === 'c';
+function primerHTML(n){ const PR = classicHelp() ? CPRIMER : PRIMER; n = Math.min(n, PR.length - 1); const [t, p] = PR[n];
+  return `<div style="text-align:center">${MAG.replace('class="owl"', 'style="width:64px;height:64px"')}</div><h2 class="mar" style="text-align:center;padding:0">${t}</h2><p style="font-size:17px">${p}</p><p class="sub" style="text-align:center">${n + 1} / ${PR.length}</p>
+   <div class="actions">${n < PR.length - 1 ? `<button class="btn main" data-act="primer" data-n="${n + 1}">Next</button>` : `<button class="btn main" data-act="close">Let’s play</button>`}${n > 0 ? `<button class="btn alt" data-act="primer" data-n="${n - 1}">Back</button>` : ''}</div>`; }
 
 // ---------- one-time tips ----------
 const TIPS = {
@@ -1488,11 +1844,16 @@ const TIPS = {
   again:['Another turn!', 'That card lets the same player go again right away.'],
   steal:['Snatched', 'Snatch takes one gem or pearl from the rival. Gold is safe.'],
   gemab:['Gem ability', 'This card lets its buyer take one matching gem from the tray, free.'],
-  hot:['Close to winning', 'A glowing goal in a vault means that player is close to one of the three ways to win. Watch what they can buy next!']
+  hot:['Close to winning', 'A glowing goal in a vault means that player is close to one of the three ways to win. Watch what they can buy next!'],
+  creserve:['Reserved!', 'The card is now yours to buy later. The gold you took pays for any colour.'],
+  cnoble:['Patron visit', 'Patrons visit on their own at the end of your turn when your card bonuses meet their demand. Each is worth 3 points.'],
+  cfinal:['Final round', 'Someone reached 15 points. Play goes on until everyone has had the same number of turns; then most points wins.'],
+  climit:['10-token limit', 'You can’t end your turn holding more than 10 tokens. Extra ones go back to the bank.']
 };
 function tip(k){ if (!prefs.coach || prefs.seen[k] || !TIPS[k]) return; prefs.seen[k] = 1; savePrefs(); ui.toastQ.push({t:TIPS[k][0], p:TIPS[k][1]}); }
 let recapTimer = null;
 function computeRecap(B, N){
+  if (N && N.kind === 'c') return cComputeRecap(B, N);
   if (!B || B.id !== N.id || N.v <= B.v || (N.fx || []).some(f => f.k === 'undo')) return null;
   const head = N.log.filter(l => l.v > B.v && l.v <= N.v).slice(-5);
   const players = ['A','B'].map(w => {
@@ -1522,7 +1883,7 @@ function recapHTML(r, inGate){
 // ---------- animation ----------
 function captureRects(){
   const m = {}, h = {};
-  document.querySelectorAll('#app [id]').forEach(n => { const id = n.id; if (/^(cell|slot|res|tk|bn|fav|favtable|bagbox|roy|deck|resarea|pts|pats|v)-?/.test(id)) m[id] = n.getBoundingClientRect(); if (/^(slot|res)-/.test(id)) h[id] = n.outerHTML; });
+  document.querySelectorAll('#app [id]').forEach(n => { const id = n.id; if (/^(cell|slot|res|tk|bn|fav|favtable|bagbox|roy|deck|resarea|pts|pats|v|bk|nob)-?/.test(id)) m[id] = n.getBoundingClientRect(); if (/^(slot|res)-/.test(id)) h[id] = n.outerHTML; });
   ui.rects = m; ui.cardHTML = h;
 }
 const rectOf = id => { const n = document.getElementById(id); return n ? n.getBoundingClientRect() : null; };
@@ -1540,6 +1901,7 @@ function flyEl(html, from, to, o = {}){
 function runFx(prev){
   if (!S || S.v === ui.lastFx) return; const first = !ui.lastFx; ui.lastFx = S.v;
   if (first || !prev || prev.id !== S.id){ return; }
+  if (CL()) return cRunFx(prev);
   const R = ui.rects || {}, H = ui.cardHTML || {}, fx = S.fx || [];
   for (const f of fx){
     if (f.k === 'take'){ f.cells.forEach((c, k) => flyEl(gem(f.toks[k]), R['cell-' + c], rectOf('tk-' + f.who + '-' + f.toks[k]), {w:40, h:40, delay:k * 110, rot:f.who === 'A' ? -20 : 20}));
@@ -1589,11 +1951,426 @@ function turnFlash(){ const f = $('#fx'); if (!f) return; const n = document.cre
 let toastTimer = null;
 function toastNow(t, p){ ui.toastQ.push({t, p}); renderLayer(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toastQ.shift(); renderLayer(); }, 3500); }
 
+// ================= CLASSIC TABLE (2-4 players) =================
+// Drawing and input for the classic table. Shared code (sync, saves, alerts, menus) routes here when G.kind === 'c'.
+const CL = g => P.isClassic(g === undefined ? G : g);
+const CC = EC.CARDS, CT = EC.TOKS;
+const plu = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const gameTitle = g => CL(g) ? EC.SEATS.filter(w => (g.names || {})[w] && (!g.n || EC.SEATS.indexOf(w) < g.n)).map(w => g.names[w]).join(', ') : `${g.names.A} vs ${g.names.B}`;
+function ccostHTML(C){ return `<div class="cost">${EC.COLORS.filter(t => C.cost[t]).map(t => `<span class="pip" style="${cvar(t)}">${C.cost[t]}</span>`).join('')}</div>`; }
+const ccostInline = C => EC.COLORS.filter(t => C.cost[t]).map(t => `<span class="chip">${gem(t)} ${C.cost[t]}</span>`).join('') || 'free';
+function ccardFace(id, o = {}){
+  const C = CC[id];
+  return `<div class="card c-${C.c} ${o.cls || ''}" ${o.attrs || ''} style="${cvar(C.c)};${o.style || ''}" role="button" tabindex="0" aria-label="${esc(C.n)}">
+    <div class="band"><span class="pts">${C.p || ''}</span><span class="bon">${gem(C.c)}</span></div><div class="abil">${gem(C.c, 'class="wm"').replace('class="gem" ', '')}</div>${ccostHTML(C)}${o.tag || ''}</div>`;
+}
+function reqHTML(N, who){ const b = who && S && S.P[who] ? EC.bonus(S.P[who]) : null; return EC.COLORS.filter(c => N.req[c]).map(c => `<span class="rqp ${b && b[c] >= N.req[c] ? 'met' : ''}" style="${cvar(c)}">${N.req[c]}</span>`).join(''); }
+// The seat that plays after the last one of the round (the one before the first player)
+const lastSeat = () => S.seats[(S.seats.indexOf(S.first) + S.n - 1) % S.n];
+
+function classicHTML(){
+  const vs = viewSeat(), i = Math.max(0, S.seats.indexOf(vs)), order = S.seats.slice(i + 1).concat(S.seats.slice(0, i));
+  const top = `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
+    <h1>Facet Classic<small>${S.phase === 'over' ? 'Game over' : (S.final ? 'Final round' : 'Round ' + S.round)} · ${modeLabel()}</small></h1>
+    ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="trim"></div>`;
+  return top + cBannersHTML() + `<section class="opps">${order.map(w => cVaultHTML(w, false)).join('')}</section>` + cNoblesHTML() + coachHTML() + cMarketHTML() + cBankHTML() + cVaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
+}
+function cBannersHTML(){
+  const bar = (txt, act, label, cls = '') => `<div class="bar2 ${cls}"><div>${txt}</div>${act ? `<button class="pill" data-act="${act}">${label}</button>` : ''}</div>`;
+  let h = '';
+  if (isNet() && !G.mySeat) h += bar('<b>Watching.</b> This table started without this phone. Every move shows up here live.');
+  if (G.warn) h += bar(`<b>Out of step.</b> ${esc(G.warn)}`, 'resend', 'Resend', 'bad');
+  if (isNet() && G.net.sound && !SND.started) h += bar('Sound is off', 'soundon', 'Turn on');
+  if (S.final && S.phase !== 'over') h += bar(`<b>Final round.</b> Someone has 15 points. Play goes on until ${nm(lastSeat())} has had a turn, then most points wins.`);
+  return h;
+}
+function cVaultHTML(who, isMe){
+  const p = S.P[who], b = EC.bonus(p), pts = EC.points(p), act = actorNow() === who, tot = EC.tokTotal(p), secret = seesSecrets(who);
+  const toks = CT.map(t => `<button class="tkc ${p.tok[t] ? '' : 'z'}" id="tk-${who}-${t}" data-act="ctokinfo" data-t="${t}" aria-label="${tn(t)} tokens: ${p.tok[t]}">${isMe ? '' : gem(t)}${p.tok[t]}</button>`).join('');
+  const bons = EC.COLORS.map(c => `<button class="bnc ${b[c] ? '' : 'z'}" id="bn-${who}-${c}" style="${cvar(c)}" data-act="vault" data-who="${who}" aria-label="${tn(c)} bonus ${b[c]}">${b[c] ? '+' + b[c] : '0'}</button>`).join('') + '<span></span>';
+  const res = p.res.map((id, k) => { const hidden = p.hid.includes(id) && !secret, C = CC[id];
+    const can = isMe && canAct() && S.phase === 'turn' && EC.quote(S, who, id).ok;
+    return hidden ? `<button class="mini back" id="res-${who}-${k}" data-act="resinfo" data-who="${who}" data-k="${k}" aria-label="Secret reserved card">${'I'.repeat(C.l)}</button>`
+      : `<button class="mini face ${can ? 'can' : ''}" id="res-${who}-${k}" style="${cvar(C.c)}" data-act="resinfo" data-who="${who}" data-k="${k}" aria-label="Reserved: ${esc(C.n)}">${C.p || ''}</button>`; }).join('');
+  const nobs = p.nob.map(r => `<button class="pat" data-act="cnobinfo" data-r="${r}" aria-label="${esc(EC.NOBLES[r].n)}">${ic('star')}3</button>`).join('');
+  const head = `<div class="vrow1"><button class="pname" data-act="vault" data-who="${who}" style="text-align:left">${nm(who)}${S.first === who ? '<small class="first">1st</small>' : ''}</button>${act ? `<span class="turnpip">${S.phase === 'pend' ? 'choosing' : 'turn'}</span>` : ''}
+    <button class="goal ${pts >= 12 && S.phase !== 'over' ? 'hot' : ''}" id="pts-${who}" data-act="goals" aria-label="Points">${ic('star')}${pts}<small>/15</small></button></div>`;
+  const foot = `<div class="vfoot"><span class="minis" id="resarea-${who}">${res || '<span>No reserves</span>'}</span><span id="pats-${who}" class="minis">${nobs}</span><button class="linkbtn" data-act="vault" data-who="${who}" style="margin-left:auto">${plu(p.cards.length, 'card')}</button></div>`;
+  if (!isMe) return `<section class="vault sm ${act ? 'active' : ''}" id="v-${who}" aria-label="${nm(who)}'s vault">${head}
+    <div class="ogrid"><span class="lab">Bonus</span>${bons}<span class="lab">Tokens <b class="tot ${tot > 10 ? 'full' : ''}">${tot}</b></span>${toks}</div>${foot}</section>`;
+  return `<section class="vault me ${act ? 'active' : ''}" id="v-${who}" aria-label="${nm(who)}'s vault">${head}
+    <div class="vgrid c6"><span class="lab"></span>${CT.map(t => `<div class="gh">${gem(t)}</div>`).join('')}<span class="lab">Tokens<br><b class="tot ${tot > 10 ? 'full' : ''}">${tot}/10</b></span>${toks}<span class="lab">Card bonus</span>${bons}</div>${foot}</section>`;
+}
+function cNoblesHTML(){
+  const who = pricer();
+  if (!S.nobles.length) return '<p class="sub" style="text-align:center;color:var(--dim)">Every patron has visited.</p>';
+  return `<section class="nobles" aria-label="Patrons" style="grid-template-columns:repeat(${S.nobles.length},minmax(0,1fr))">${S.nobles.map(r => { const N = EC.NOBLES[r];
+    return `<button class="ntile" id="nob-${r}" data-act="cnobinfo" data-r="${r}" aria-label="${esc(N.n)}, 3 points"><b>3</b><span class="rq">${reqHTML(N, who)}</span><span class="nn">${esc(N.n.replace(/^The /, ''))}</span></button>`; }).join('')}</section>`;
+}
+function cMarketHTML(){
+  const who = pricer(), turn = canAct() && S.phase === 'turn';
+  const rows = [3, 2, 1].map(l => {
+    const cards = S.mkt[l].map((id, k) => { const slot = EC.slotOf(l, k);
+      if (id == null) return `<div class="card empty" id="slot-${slot}"></div>`;
+      const q = EC.quote(S, who, id);
+      return ccardFace(id, {cls:turn && q.ok ? 'can' : '', attrs:`id="slot-${slot}" data-act="ccard" data-slot="${slot}"`, tag:turn ? (q.ok ? `<i class="tag ok">${ic('check')}</i>` : `<i class="tag no">−${q.missing}</i>`) : ''}); }).join('');
+    const n = S.decks[l].length;
+    return `<div class="srow">${deckHTML(l, n, {act:'cdeck'})}<div class="cards">${cards}</div></div>`;
+  }).join('');
+  return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">Tap a card to buy or reserve</span></div><section class="shelf c4">${rows}</section>`;
+}
+function cTakeHint(sel){
+  if (sel.length === 2 && sel[0] === sel[1]) return 'Two of one colour needs at least 4 in that pile.';
+  const need = Math.min(3, EC.COLORS.filter(c => S.bank[c] > 0).length) - sel.length;
+  return need > 0 ? `Pick ${need} more different colour${need > 1 ? 's' : ''}, or tap the same colour again for two.` : 'Take 3 different colours, or 2 of the same.';
+}
+function cBankHTML(){
+  const mine = canAct() && S.phase === 'turn', sel = ui.csel || [];
+  const toks = CT.map(t => { const n = S.bank[t], k = sel.filter(x => x === t).length;
+    return `<button class="btok ${k ? 'sel' : ''} ${n ? '' : 'z'}" id="bk-${t}" data-act="ctok" data-t="${t}" aria-label="${tn(t)}: ${n} in the bank">${gem(t)}<b>${n}</b>${k ? `<i>${k > 1 ? '×2' : '✓'}</i>` : ''}</button>`; }).join('');
+  let bar = '';
+  if (mine && sel.length){ const okT = EC.takeOK(S, sel);
+    bar = `<div class="selbar"><span>Selected: <b>${sel.map(tn).join(', ')}</b>${okT ? '' : `<br><span style="color:#ffb3be">${cTakeHint(sel)}</span>`}</span>${okT ? `<button class="pill go" data-act="ctake">Take ${sel.length}</button>` : ''}<button class="pill ghost" data-act="cclear" style="background:var(--paper)">Clear</button></div>`; }
+  else if (mine) bar = `<div class="selbar">${EC.takes(S).length ? 'Tap 3 different colours, or one colour twice (needs 4+ in the pile). Gold only comes from reserving.' : 'The bank has no gems left: reserve or buy a card.'}</div>`;
+  return `<div class="trayhead"><h2 class="mar">Gem bank</h2></div><section class="bank" aria-label="Gem bank">${toks}</section>${bar}`;
+}
+function cTapTok(t){
+  if (!canAct() || S.phase !== 'turn'){ openSheet({k:'ctokinfo', t}); return; }
+  if (t === 'y'){ toastNow('Gold is wild', S.bank.y ? 'You get a gold when you reserve a card. Tap a card or a deck to reserve it.' : 'No gold is left in the bank.'); return; }
+  if (!S.bank[t]){ toastNow('None left', `The bank has no ${tn(t)} right now.`); return; }
+  let sel = (ui.csel || []).slice();
+  if (sel.length === 1 && sel[0] === t){
+    if (S.bank[t] >= 4) sel = [t, t];
+    else { toastNow('Not enough for two', `Taking two ${tn(t)} needs at least 4 in the pile; there ${S.bank[t] === 1 ? 'is' : 'are'} ${S.bank[t]}.`); return; } }
+  else if (sel.length === 2 && sel[0] === sel[1]) sel = sel[0] === t ? [] : [t];
+  else if (sel.includes(t)) sel = sel.filter(x => x !== t);
+  else if (sel.length < 3) sel.push(t);
+  else sel = [t];
+  ui.csel = sel; render();
+}
+function cTurnbarHTML(){
+  const a = actorNow(), mine = canAct();
+  let msg = '', small = '', btn = '';
+  if (S.phase === 'over'){ const w = S.winner; msg = w.who.length > 1 ? w.who.map(nm).join(' & ') + ' share the win' : `${nm(w.who[0])} wins`; small = w.pts + ' points' + (w.how === 'cards' ? ', fewest cards' : ''); btn = `<button class="pill" data-act="showover">Scores</button>`; }
+  else if (watching()){ msg = 'Watching live'; small = `${nm(G.oneSeat)}’s phone is playing every seat`; }
+  else if (!mine){ msg = `Waiting for ${nm(a)}`; small = isNet() ? 'Their move appears here as soon as it arrives' : ''; }
+  else if (S.phase === 'pend'){ msg = `${nm(a)}: make a choice`; if (ui.peek) btn = `<button class="pill" data-act="unpeek">Back to choice</button>`; }
+  else if ((ui.csel || []).length && EC.takeOK(S, ui.csel)){ msg = `Take ${plu(ui.csel.length, 'gem')}?`; small = 'Or keep tapping to change'; btn = `<button class="pill go" data-act="ctake">Take</button>`; }
+  else if (!EC.canMain(S, a)){ msg = `${nm(a)} can’t move`; small = 'Nothing to take, reserve or buy'; btn = `<button class="pill go" data-act="pass">Pass</button>`; }
+  else { msg = `${nm(a)}’s turn`; small = 'Take gems, reserve, or buy one card'; }
+  const undo = canUndo() ? `<button class="pill ghost" data-act="undo" aria-label="Take back">${ic('undo')}</button>` : '';
+  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${undo}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
+}
+function cChoiceHTML(){
+  const a = actorNow(), mine = canAct(), pd = S.pend[0];
+  let title = '', body = '';
+  if (pd.k === 'discard'){ const me = S.P[a], over = EC.tokTotal(me) - 10;
+    title = `Return ${plu(over, 'token')}`;
+    body = `<p class="sub">You may hold at most 10 tokens at the end of your turn. Tap a token to put it back in the bank.</p><div class="tokpick">${CT.filter(t => me.tok[t]).map(t => `<button ${mine ? `data-act="cdisc" data-t="${t}"` : 'disabled'}>${gem(t)}${me.tok[t]}<span>${tn(t)}</span></button>`).join('')}</div>`; }
+  else { title = 'Choose a patron';
+    body = `<p class="sub">${nm(a)}’s cards meet more than one patron’s demand. Only one visits per turn; the other can still come later.</p><div class="pickgrid">${pd.opts.map(r => { const N = EC.NOBLES[r];
+      return `<button class="pick" ${mine ? `data-act="cnoble" data-r="${r}"` : 'disabled'}><b>${esc(N.n)}</b><span>${ic('star')} 3 points</span><span class="rq">${reqHTML(N)}</span></button>`; }).join('')}</div>`; }
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="peek" aria-label="Close and look at the table">✕</button></div><h2 class="mar">${title}</h2>${mine ? '' : `<p class="sub">Waiting for ${nm(a)} to choose…</p>`}${body}
+    <div class="actions"><button class="btn alt" data-act="peek">Look at the table first</button>${canUndo() ? `<button class="btn alt" data-act="undo">${ic('undo')} Take back</button>` : ''}</div></div></div>`;
+}
+function cOverHTML(){
+  const w = S.winner, st = EC.standings(S);
+  const rows = st.map((x, i) => { const p = S.P[x], cp = EC.cardPts(p);
+    return `<tr ${w.who.includes(x) ? 'class="tot"' : ''}><td>${i + 1}. ${nm(x)}</td><td data-count="${cp}">${cp}</td><td data-count="${p.nob.length * 3}">${p.nob.length * 3}</td><td data-count="${EC.points(p)}">${EC.points(p)}</td><td data-count="${p.cards.length}">${p.cards.length}</td></tr>`; }).join('');
+  const head = w.who.length > 1 ? `${w.who.map(nm).join(' & ')} share the win!` : `${nm(w.who[0])} wins!`;
+  const sub = w.how === 'shared' ? `Tied on ${w.pts} points and on cards bought.` : w.how === 'cards' ? `Tied on ${w.pts} points; fewer cards bought breaks the tie.` : `${w.pts} points after the final round.`;
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="closeover" aria-label="Close">✕</button></div><div class="banner"><svg viewBox="0 0 110 80"><use href="#gm-y" x="35" y="4" width="40" height="40"/><use href="#gm-r" x="6" y="34" width="30" height="30"/><use href="#gm-u" x="74" y="34" width="30" height="30"/><use href="#gm-g" x="40" y="46" width="30" height="30"/></svg>
+   <h2 class="mar">${head}</h2><p class="sub">${sub}</p></div>
+   <table class="score"><tr><th></th><th>Cards</th><th>Patrons</th><th>Total</th><th>Bought</th></tr>${rows}</table>
+   <div class="actions"><button class="btn gold" data-act="rematch">Rematch</button><button class="btn alt" data-act="closeover">Look at the table</button></div></div></div>`;
+}
+function cCostTable(id, who){
+  const p = S.P[who], C = CC[id], b = EC.bonus(p), q = EC.quote(S, who, id);
+  let gold = p.tok.y;
+  const rows = EC.COLORS.filter(t => C.cost[t]).map(t => { const disc = Math.min(b[t], C.cost[t]), need = C.cost[t] - disc, useT = Math.min(need, p.tok[t]), useY = Math.min(need - useT, gold), short = need - useT - useY; gold -= useY;
+    const parts = [useT ? useT + ' ' + tn(t) : '', useY ? useY + ' gold' : '', short ? `<b style="color:#a3243a">${short} short</b>` : ''].filter(Boolean).join(' + ');
+    return `<span>${gem(t)} ${tn(t)}</span><span>${C.cost[t]}</span><span>${disc ? '−' + disc : '·'}</span><span>${need ? parts : 'free'}</span><span>${short ? '' : '✓'}</span>`; }).join('');
+  return `<div class="costgrid"><span class="h">Cost</span><span class="h">Printed</span><span class="h">Bonus</span><span class="h">${esc(S.names[who])} pays</span><span></span>${rows}</div>
+   <div class="box ${q.ok ? 'good' : 'bad'}">${q.ok ? (q.total ? `<b>${nm(who)} can buy it</b> for ${Object.entries(q.pay).map(([t, n]) => n + ' ' + tn(t)).join(', ')}.` : `<b>Free!</b> ${nm(who)}’s bonuses cover the whole cost.`)
+     : `<b>${nm(who)} is ${plu(q.missing, 'token')} short.</b> Gold covers any colour; ${nm(who)} has ${p.tok.y} gold.`}</div>`;
+}
+function cCardSheet(s){
+  const mine = canAct() && S.phase === 'turn', me = actorNow();
+  let id, where, owner = null;
+  if (typeof s.src === 'string'){ owner = s.who; id = S.P[s.who].res[+s.src.slice(1)]; where = `Reserved by ${nm(s.who)}`; if (id == null) return '<p>That card is gone.</p>'; }
+  else { id = EC.cardAt(S, s.src); if (id == null) return '<p>That slot is empty.</p>'; where = `On the shelf · level ${CC[id].l}`; }
+  const C = CC[id], who = owner || pricer();
+  let acts = '';
+  if (mine && (owner == null || owner === me)){
+    const q = EC.quote(S, me, id);
+    acts += `<div class="actions"><button class="btn go" data-act="cbuy" data-src="${s.src}" ${q.ok ? '' : 'disabled'}>${q.ok ? 'Buy' + (q.total ? ' · pay ' + q.total : ' · free') : 'Can’t afford yet'}</button></div>`;
+    if (owner == null){ const can = S.P[me].res.length < 3;
+      acts += `<div class="actions"><button class="btn gold" data-act="cres" data-from="${s.src}" ${can ? '' : 'disabled'}>Reserve it${S.bank.y ? ' + take a gold' : ''}${!can ? '<small>You already hold 3 reserved cards</small>' : S.bank.y ? '' : '<small>No gold left in the bank</small>'}</button></div>
+        <p class="sub">Reserving moves the card into your hand, where only you can buy it${S.bank.y ? ', and gives you a gold that pays for any colour' : ''}. Max 3 reserved.</p>`; }
+    if (prefs.coach){ const notes = [], b = EC.bonus(S.P[me]);
+      if (EC.points(S.P[me]) + C.p >= 15) notes.push('this card takes you to 15 points');
+      const rivals = owner == null ? S.seats.filter(w => w !== me && EC.quote(S, w, id).ok) : [];
+      if (rivals.length) notes.push(rivals.map(nm).join(' and ') + ' can afford it right now');
+      const nb = S.nobles.filter(r => EC.NOBLES[r].req[C.c] && b[C.c] < EC.NOBLES[r].req[C.c]).length;
+      if (nb) notes.push(`its ${tn(C.c)} bonus counts toward ${plu(nb, 'patron')}`);
+      if (notes.length) acts += `<p class="sub">${MAG.replace('class="owl"', 'style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${notes.join('; ')}.</p>`; }
+  }
+  return `<div class="bigcard">${ccardFace(id)}<div><h2 class="mar">${esc(C.n)}</h2><div class="sub">${where}</div><ul class="lines"><li>Bonus: ${tn(C.c)} ${gem(C.c)}. Every future purchase costs 1 ${tn(C.c)} less.</li><li>${C.p ? plu(C.p, 'point') + '.' : 'No points: this card is all discount.'}</li></ul></div></div>
+    <p style="margin:4px 0"><span class="sub">Printed cost:</span> ${ccostInline(C)}</p>${cCostTable(id, who)}${acts}`;
+}
+function cDeckSheet(l){
+  const n = S.decks[l].length, me = actorNow(), mine = canAct() && S.phase === 'turn', can = mine && n && S.P[me].res.length < 3;
+  return `<div class="shead">${deckIcon(l, n)}<div><h2 class="mar">Level ${l} deck</h2><div class="sub">${plu(n, 'card')} left</div></div></div>
+   <p>${l === 1 ? 'Cheap cards: mostly discounts, a few worth 1 point.' : l === 2 ? 'Mid cards: 1 to 3 points.' : 'Expensive cards: 3 to 5 points.'} When a shelf card is bought or reserved, the top card of its deck replaces it.</p>
+   ${mine ? `<div class="actions"><button class="btn gold" data-act="cres" data-from="D${l}" ${can ? '' : 'disabled'}>Reserve the top card blind${S.bank.y ? ' + take a gold' : ''}${can ? '' : `<small>${!n ? 'Deck is empty' : 'You already hold 3 reserved cards'}</small>`}</button></div><p class="sub">A blind reserve stays secret from the others until you buy it.</p>` : ''}`;
+}
+function cVaultSheet(who){
+  const p = S.P[who], b = EC.bonus(p), secret = seesSecrets(who);
+  const groups = EC.COLORS.map(c => { const cs = p.cards.filter(id => CC[id].c === c); if (!cs.length) return '';
+    return `<h3 class="mar">${gem(c)} ${tn(c)} · bonus ${b[c]} · ${cs.reduce((s, id) => s + CC[id].p, 0)} pts</h3><div style="display:flex;flex-wrap:wrap;gap:6px;--cw:58px">${cs.map(id => ccardFace(id, {attrs:`data-act="cownedinfo" data-id="${id}"`, style:'width:58px'})).join('')}</div>`; }).join('');
+  return `<h2 class="mar">${nm(who)}’s vault</h2><p class="sub" style="margin-top:0">Tap any card to read it.</p>
+   <div class="box"><b>${EC.points(p)}</b> points · <b>${p.cards.length}</b> cards · <b>${EC.tokTotal(p)}</b>/10 tokens · <b>${p.nob.length}</b> patron${p.nob.length === 1 ? '' : 's'}</div>
+   ${p.nob.length ? `<h3 class="mar">Patrons</h3>${p.nob.map(r => `<p>${ic('star')} <b>${esc(EC.NOBLES[r].n)}</b>: 3 points</p>`).join('')}` : ''}
+   ${p.res.length ? `<h3 class="mar">Reserved</h3><div style="display:flex;flex-wrap:wrap;gap:6px;--cw:58px">${p.res.map((id, k) => p.hid.includes(id) && !secret ? `<div class="mini back" style="width:58px;height:80px">${'I'.repeat(CC[id].l)}</div>` : ccardFace(id, {attrs:`data-act="resinfo" data-who="${who}" data-k="${k}"`, style:'width:58px'})).join('')}</div>` : ''}
+   ${groups || '<p>No cards yet.</p>'}`;
+}
+function cTokSheet(t){
+  const desc = t === 'y' ? 'Gold is wild: it pays for any colour. The only way to get gold is to <b>reserve</b> a card (one gold per reserve, while any are left).'
+    : `${tn(t)} gems pay for ${tn(t)} costs. ${tn(t)} cards give a permanent ${tn(t)} discount. The bank started with ${EC.PILE[S.n]} ${tn(t)}.`;
+  return `<div class="shead">${gem(t, 'style="width:52px;height:52px"')}<div><h2 class="mar">${tn(t)}</h2><div class="sub">${t === 'y' ? 'Wild token' : 'Gem token'}</div></div></div><p>${desc}</p>
+   <p class="sub">In the bank: ${S.bank[t]} · ${S.seats.map(w => nm(w) + ': ' + S.P[w].tok[t]).join(' · ')}</p>`;
+}
+function cNobleSheet(r){
+  const N = EC.NOBLES[r], owner = S.seats.find(w => S.P[w].nob.includes(r)), me = pricer(), b = EC.bonus(S.P[me]);
+  const need = EC.COLORS.filter(c => N.req[c]).map(c => `<li>${gem(c)} ${plu(N.req[c], tn(c) + ' card')}: ${nm(me)} has ${b[c]}${b[c] >= N.req[c] ? ' ✓' : ''}</li>`).join('');
+  return `<div class="shead"><div class="ntile" style="width:72px;flex:none"><b>3</b><span class="rq">${reqHTML(N)}</span></div><div><h2 class="mar">${esc(N.n)}</h2><div class="sub">Patron${owner ? ' of ' + nm(owner) : ' · waiting to visit'}</div></div></div>
+   <p>Worth 3 points. Visits at the end of a turn when that player’s <b>card bonuses</b> (not tokens) meet this demand:</p><ul class="lines">${need}</ul>
+   <p class="sub">Only one patron visits per turn. If two qualify at once, you choose; the other can visit later.</p>`;
+}
+function cGoalsSheet(){
+  return `<h2 class="mar">Race to 15</h2><p>When anyone ends a turn with <b>15 points</b> or more, the round finishes so everyone has had the same number of turns. Then most points wins; a tie goes to whoever bought fewer cards.</p>
+   <table class="score"><tr><th></th><th>Points</th><th>Cards</th><th>Patrons</th></tr>${EC.standings(S).map(w => `<tr><td>${nm(w)}${S.first === w ? ' <small class="sub">(first)</small>' : ''}</td><td>${EC.points(S.P[w])}/15</td><td>${S.P[w].cards.length}</td><td>${S.P[w].nob.length}</td></tr>`).join('')}</table>`;
+}
+function cSetupSheet(){
+  const n = ui.cn || LS.get('cn', 3), names = LS.get('cnames', []);
+  return `<h2 class="mar">Classic table on one phone</h2><p class="sub">Two to four players pass the phone around.</p>
+   <h3 class="mar">How many players?</h3><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[2, 3, 4].map(k => `<button data-act="cn" data-n="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+   ${[0, 1, 2, 3].slice(0, n).map(i => `<label class="sub" for="cname${i}" style="display:block;margin-top:8px">Player ${i + 1}</label><input type="text" id="cname${i}" maxlength="8" value="${esc(names[i] || (i === 0 ? myName : '') || 'Player ' + (i + 1))}" autocomplete="off">`).join('')}
+   <p class="sub">The first player is picked at random.</p><div class="actions"><button class="btn gold" data-act="cstart">Start the table</button></div>`;
+}
+function cReadSetupNames(){ const names = LS.get('cnames', []); for (let i = 0; i < 4; i++){ const el = $('#cname' + i); if (el) names[i] = P.cleanName(el.value); } LS.set('cnames', names); return names; }
+function lobbyHTML(){
+  const host = G.role === 'host', R = G.roster || {}, seated = EC.SEATS.filter(w => R[w]), full = seated.length >= 4;
+  const rows = EC.SEATS.map((w, i) => { const r = R[w];
+    return `<div class="lrow ${r ? '' : 'empty'}"><span class="lseat">${i + 1}</span><b>${r ? esc(r.n) : 'Open seat'}</b>${r && w === G.mySeat ? '<small class="sub">you</small>' : ''}${host && r && w !== G.mySeat ? `<button class="pill ghost" data-act="lkick" data-s="${w}" aria-label="Remove ${esc(r.n)}">Remove</button>` : ''}</div>`; }).join('');
+  const how = G.net.internet && G.net.sound ? 'Other phones tap <b>Join online</b> and type this code, or <b>Join by sound</b> nearby.' : G.net.sound ? 'Other phones tap <b>Join by sound</b> and hold close.' : 'Other phones tap <b>Join online</b> and type this code.';
+  const status = host ? how + ' Up to 4 players.' : G.mySeat ? 'You have a seat. Waiting for the host to start.' : full ? 'This table is full. Ask the host to remove someone.' : 'Asking the host for a seat…';
+  return `<div class="home lobby"><div class="trim"></div><h1 class="mar" style="font-size:34px">Classic table</h1><p class="tag2">Two to four gem merchants. First to 15 points ends the round.</p>
+   <div class="panel"><p style="margin-top:0;text-align:center">Game code<br><span class="code big">${G.gid}</span></p><p class="sub" style="text-align:center">${status}</p>
+    ${rows}
+    ${host ? `<div class="actions"><button class="btn gold" data-act="lstart" ${seated.length >= 2 ? '' : 'disabled'}>${seated.length >= 2 ? `Start with ${seated.length} players` : 'Waiting for players…'}</button></div>` : ''}
+    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="link">Connection</button><button class="btn alt" data-act="lleave">${host ? 'Cancel table' : 'Leave'}</button></div></div></div>`;
+}
+function cRulesHTML(){
+  const g = (a, b) => `<span>${a}</span><span>${b}</span>`;
+  return `<h2 class="mar">Classic table rules</h2><p class="sub">Two to four gem merchants share one bank. Buy jewel cards to reach 15 points.</p>
+  <details open><summary>Goal</summary><p>When a player ends their turn with <b>15 points</b> or more, finish the round so everyone has had the same number of turns. Then <b>most points</b> wins. A tie goes to whoever bought <b>fewer cards</b>; if that ties too, they share the win.</p></details>
+  <details><summary>Your turn: do one thing</summary><ul class="lines"><li><b>Take 3 gems of different colours.</b> If fewer than 3 colours are left, take one of each that is left.</li><li><b>Take 2 gems of one colour</b>, only if that pile has 4 or more before you take.</li><li><b>Reserve a card</b> from the shelf, or the top card of a deck (kept secret), and take 1 gold if any is left. You can hold 3 reserved cards.</li><li><b>Buy a card</b> from the shelf or from your reserve.</li></ul><p>At the end of your turn you may hold at most 10 tokens; return any extra to the bank.</p></details>
+  <details><summary>Buying cards & bonuses</summary><ul class="lines"><li>Pay the printed cost minus your <b>bonuses</b>: every card you own gives a permanent discount of 1 in its colour.</li><li>Gold pays for any colour.</li><li>Spent tokens go back to the bank.</li><li>A shelf card is replaced from its deck right away.</li></ul></details>
+  <details><summary>Patrons</summary><p>There is one patron more than there are players. At the end of your turn, a patron whose demand your <b>card bonuses</b> meet visits you: 3 points. Only one per turn; if more qualify, you choose. You can’t refuse a visit.</p></details>
+  <details><summary>Bank and set-up</summary><p>Each gem colour has 4 tokens with 2 players, 5 with 3 players and 7 with 4 players, plus 5 gold. Four cards of each level lie on the shelf. A random player goes first.</p></details>
+  <details><summary>The cards</summary><p>90 jewel cards: 40 at level I (0–1 points), 30 at level II (1–3 points) and 20 at level III (3–5 points), with 10 patrons. An original set for Facet.</p></details>
+  <details><summary>Icon guide</summary><div class="glossary">${CT.map(t => g(gem(t), tn(t) + (t === 'y' ? ' (wild)' : ' gem'))).join('')}${g(ic('star'), 'Points')}${g('<span class="rqp" style="--c:var(--r);--ct:#fff">4</span>', 'Patron demand: 4 Ruby cards')}${g('<span class="pip" style="--c:var(--r);--ct:#fff;--cw:60px">3</span>', 'Cost on a card (3 Ruby)')}${g('<span class="bnc" style="--c:var(--r);--ct:#fff;width:32px">+2</span>', 'Your bonus: permanent discount')}${g('<span class="tag ok" style="position:static">' + ic('check') + '</span>', 'You can afford this card')}${g('<span class="tag no" style="position:static">−2</span>', 'Tokens you’re short')}</div></details>`;
+}
+const CPRIMER = [
+ ['The classic table', 'Two to four players race to <b>15 points</b>. When someone gets there, the round finishes so everyone has the same number of turns. Most points wins.'],
+ ['Taking gems', 'On your turn, take <b>3 gems of different colours</b>, or <b>2 of one colour</b> if that pile has 4 or more.'],
+ ['Buying cards', 'Pay a card’s cost with gems. Every card you own gives a <b>permanent discount</b> in its colour, so cheap cards early make big cards affordable later.'],
+ ['Reserving & gold', 'Reserve a card to keep it for yourself and take a <b>gold</b>, which pays for any colour. You can hold 3 reserved cards.'],
+ ['Patrons', 'Patrons visit on their own when your <b>card bonuses</b> meet their demand. Each is worth 3 points, one per turn.'],
+ ['The coach has your back', 'Keep Mags the magpie on: she explains each moment, prices every card for you, and suggests moves. Tap anything to see what it does.']];
+function cSuggestions(who){
+  if (!S || S.phase !== 'turn' || S.turn !== who) return [];
+  const p = S.P[who], b = EC.bonus(p), out = [], pts = EC.points(p);
+  const nobleNeed = c => S.nobles.filter(r => EC.NOBLES[r].req[c] && b[c] < EC.NOBLES[r].req[c]).length;
+  const val = id => { const C = CC[id]; let v = C.p * 2.4 + (pts < 9 ? 1.3 : 0.4) + nobleNeed(C.c) * 0.7; if (pts + C.p >= 15) v += 8; return v; };
+  EC.buyable(S, who).forEach(src => { const id = EC.srcCard(S, who, src), C = CC[id], q = EC.quote(S, who, id);
+    const why = [pts + C.p >= 15 ? 'it reaches 15 points!' : '', C.p ? plu(C.p, 'point') : '', 'a ' + tn(C.c) + ' discount', nobleNeed(C.c) ? 'toward a patron' : ''].filter(Boolean);
+    out.push({label:'Buy ' + C.n, why:why.slice(0, 3).join(', '), act:{k:'card', src}, v:val(id) - q.total * 0.3 - q.gold * 0.4 + 1.5}); });
+  const short = (tok, id) => { const C = CC[id]; let s = 0; for (const t of EC.COLORS) s += Math.max(0, Math.max(0, (C.cost[t] || 0) - b[t]) - tok[t]); return Math.max(0, s - tok.y); };
+  const targets = []; for (let s = 0; s < 12; s++){ const id = EC.cardAt(S, s); if (id != null && !EC.quote(S, who, id).ok) targets.push(id); } p.res.forEach(id => { if (!EC.quote(S, who, id).ok) targets.push(id); });
+  const top = targets.map(id => ({id, v:val(id), s:short(p.tok, id)})).filter(t => t.s <= 7).sort((x, y) => (y.v - y.s) - (x.v - x.s)).slice(0, 3);
+  if (top.length){ let best = null;
+    for (const cols of EC.takes(S)){ const tok = Object.assign({}, p.tok); cols.forEach(c => tok[c]++);
+      let v = 0, gain = 0; top.forEach((t, k) => { const d = t.s - short(tok, t.id); gain += d; v += d * (t.v / 3) * (k ? 1 : 1.4); if (!short(tok, t.id)) v += 2; });
+      const over = EC.tokTotal(p) + cols.length - 10; if (over > 0) v -= over * 1.2;
+      if (!best || v > best.v) best = {cols, v, gain}; }
+    if (best && best.gain > 0) out.push({label:'Take ' + best.cols.map(tn).join(' + '), why:'gets you closer to ' + CC[top[0].id].n, act:{k:'ctake', cols:best.cols}, v:best.v * 0.9}); }
+  // a rival could buy a card on the shelf that takes them to 15: reserve it
+  if (EC.canReserve(S, who)) for (let s = 0; s < 12; s++){ const id = EC.cardAt(S, s); if (id == null) continue;
+    const r = S.seats.find(w => w !== who && EC.quote(S, w, id).ok && EC.points(S.P[w]) + CC[id].p >= 15);
+    if (r){ out.push({label:'Reserve ' + CC[id].n, why:nm(r) + ' could buy it and reach 15', act:{k:'card', src:s}, v:40}); break; } }
+  if (EC.canReserve(S, who) && S.bank.y && top.length && p.tok.y < 2){ const t = top[0]; if (t.v > 6 && t.s >= 3){ const s = [...Array(12).keys()].find(k => EC.cardAt(S, k) === t.id);
+    if (s != null) out.push({label:'Reserve ' + CC[t.id].n, why:'keeps it for you and gives a gold (wild)', act:{k:'card', src:s}, v:t.v * 0.45}); } }
+  return out.sort((x, y) => y.v - x.v).filter((x, i, a) => a.findIndex(y => y.label === x.label) === i).slice(0, 2);
+}
+function cCoachContent(){
+  if (!S) return null;
+  const a = actorNow(), mine = canAct();
+  if (S.phase === 'over') return {t:'Game over', p:'Open the scores below, or start a rematch from the menu.'};
+  if (S.phase === 'pend') return {t:mine ? 'Make a choice' : `${nm(a)} is choosing`, p:S.pend[0].k === 'discard' ? 'You hold more than 10 tokens. Return some to the bank; keep gold and what your next card needs.' : 'Pick a patron. Both are worth 3 points; the other may still visit you later.'};
+  const sg = mine ? cSuggestions(a) : [];
+  let intro;
+  if (!mine) intro = watching() ? 'You’re watching live. Tap anything to read it while they play.' : 'Tap any card or token to read it while you wait.';
+  else if (S.turnNo <= S.n * 2) intro = 'On your turn do <b>one</b> thing: take 3 different gems (or 2 of one colour from a pile of 4+), reserve a card and take a gold, or buy a card. Cheap cards give permanent discounts.';
+  else if (EC.buyable(S, a).length) intro = 'Glowing cards are affordable right now.';
+  else intro = 'Nothing affordable yet: collect gems toward a target card, or reserve one to keep it and take a gold.';
+  const warn = S.seats.filter(w => w !== a && EC.points(S.P[w]) >= 11).map(w => `<span class="warn">${nm(w)} has ${EC.points(S.P[w])} of 15 points.</span>`);
+  return {t:mine ? `${nm(a)}, your move` : `${nm(a)} is thinking`, p:[intro, ...warn].join(' '), sg};
+}
+function cComputeRecap(B, N){
+  if (!B || B.id !== N.id || !B.seats || N.v <= B.v || (N.fx || []).some(f => f.k === 'undo')) return null;
+  const head = N.log.filter(l => l.v > B.v && l.v <= N.v).slice(-6);
+  const players = N.seats.map(w => {
+    const a = B.P[w], b = N.P[w], chips = [];
+    b.cards.filter(id => !a.cards.includes(id)).forEach(id => { const C = CC[id]; chips.push(`<span class="rc gold">${gem(C.c)} Bought ${esc(C.n)}${C.p ? ' · ' + C.p + '★' : ''}</span>`); });
+    b.res.filter(id => !a.res.includes(id) && !b.cards.includes(id)).forEach(id => chips.push(`<span class="rc">Reserved ${b.hid.includes(id) && !seesSecrets(w) ? 'a secret card' : esc(CC[id].n)}</span>`));
+    CT.forEach(t => { const d = b.tok[t] - a.tok[t]; if (d) chips.push(`<span class="rc ${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : '−'}${Math.abs(d)} ${gem(t)}</span>`); });
+    b.nob.filter(r => !a.nob.includes(r)).forEach(r => chips.push(`<span class="rc gold">${ic('star')} ${esc(EC.NOBLES[r].n)} visits</span>`));
+    const dp = EC.points(b) - EC.points(a); if (dp) chips.push(`<span class="rc good">${ic('star')} +${plu(dp, 'point')} (${EC.points(b)})</span>`);
+    return {w, chips};
+  });
+  return {head, players, refilled:'', v:N.v};
+}
+function cRunFx(prev){
+  const R = ui.rects || {}, H = ui.cardHTML || {}, fx = S.fx || [];
+  for (const f of fx){
+    if (f.k === 'take'){ f.cols.forEach((c, k) => flyEl(gem(c), R['bk-' + c], rectOf('tk-' + f.who + '-' + c), {w:40, h:40, delay:k * 110}));
+      const tr = rectOf('tk-' + f.who + '-' + f.cols[0]); if (tr) setTimeout(() => sparksAt(tr, 8), RM ? 0 : 700); }
+    if (f.k === 'buy'){
+      const key = typeof f.src === 'string' ? 'res-' + f.who + '-' + f.src.slice(1) : 'slot-' + f.src, C = CC[f.id];
+      const html = H[key] && key.startsWith('slot') ? H[key].replace(/id="[^"]*"/, '') : ccardFace(f.id);
+      flyEl(html, R[key], rectOf('bn-' + f.who + '-' + C.c) || rectOf('v-' + f.who), {cls:'flycard', endScale:.3, dur:850, arc:70});
+      Object.entries(f.pay || {}).forEach(([t, n], k) => { for (let i = 0; i < Math.min(n, 3); i++) flyEl(gem(t), R['tk-' + f.who + '-' + t], rectOf('bk-' + t), {w:26, h:26, delay:120 + (k * 3 + i) * 70, arc:30, dur:650}); });
+      if (C.p) floatAt(document.getElementById('pts-' + f.who), '+' + C.p + '★', '#f3dc9f');
+      tip('bonus');
+    }
+    if (f.k === 'deal'){ const n = document.getElementById('slot-' + f.slot); if (n){ n.classList.add('flip'); n.style.animationDelay = RM ? '0s' : '.35s'; } }
+    if (f.k === 'reserve'){
+      const from = f.deck ? R['deck-' + f.deck] : R['slot-' + f.slot];
+      const html = f.deck ? `<div class="mini back" style="width:100%;height:100%">${'I'.repeat(f.deck)}</div>` : (H['slot-' + f.slot] || '').replace(/id="[^"]*"/, '');
+      flyEl(html, from, rectOf('resarea-' + f.who), {cls:'flycard', endScale:.4, dur:800});
+      if (f.gold) flyEl(gem('y'), R['bk-y'], rectOf('tk-' + f.who + '-y'), {w:40, h:40, delay:150});
+      tip('creserve');
+    }
+    if (f.k === 'discard') flyEl(gem(f.c), R['tk-' + f.who + '-' + f.c], rectOf('bk-' + f.c), {w:30, h:30, arc:30});
+    if (f.k === 'noble'){ flyEl(`<div class="ntile" style="width:100%;height:100%"><b>3</b></div>`, R['nob-' + f.r], rectOf('pats-' + f.who) || rectOf('v-' + f.who), {cls:'flycard', endScale:.5, dur:900, arc:60}); splash('Patron!', esc(EC.NOBLES[f.r].n) + ' visits ' + nm(f.who)); tip('cnoble'); }
+    if (f.k === 'final'){ splash('Final round', nm(f.who) + ' has 15 points'); tip('cfinal'); }
+    if (f.k === 'undo') toastNow(f.by ? `${nm(f.by)} took back a move` : 'Move taken back', `It’s ${nm(f.turn)}’s turn again.`);
+  }
+  if (S.phase === 'pend' && S.pend[0].k === 'discard') tip('climit');
+  if (S.phase === 'over' && prev.phase !== 'over'){ confetti(); splash(S.winner.who.map(nm).join(' & '), S.winner.who.length > 1 ? 'share the win' : 'wins the table'); }
+  if (ui.toastQ.length) renderLayer();
+}
+function cPushTurn(P0, N, base){
+  const al = G.alert || {}, code = G.gid;
+  if (N.phase === 'over' && P0.phase !== 'over'){ const w = N.winner;
+    N.seats.filter(x => x !== G.mySeat && al[x]).forEach(x => { const won = w.who.includes(x);
+      NET.alert(al[x], {title:won ? 'You won the classic table!' : w.who.map(y => S.names[y]).join(' & ') + ' won Facet Classic', message:N.seats.map(y => S.names[y] + ' ' + EC.points(N.P[y])).join(', ') + ' points. Open the game for a rematch. (code ' + code + ')', tags:[won ? 'trophy' : 'gem'], click:gameURL(G, x), priority:4}); });
+    return; }
+  const nx = EC.actor(N); if (!nx || nx === G.mySeat || EC.actor(P0) === nx || !al[nx]) return;
+  const from = base && base.id === N.id ? base.v : P0.v - 1;
+  const lines = N.log.filter(l => l.v > from && l.w === G.mySeat).map(l => l.t).slice(-3);
+  NET.alert(al[nx], {title:'Your turn in Facet Classic', message:(lines.length ? S.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Points: ' + N.seats.map(y => (y === nx ? 'you' : S.names[y]) + ' ' + EC.points(N.P[y])).join(', ') + '. (code ' + code + ')', tags:['gem'], click:gameURL(G, nx), priority:4});
+}
+// ----- classic lobby: the host seats players (P) as they ask (Q), then starts (G) -----
+function helloLines(g){
+  g = g || G;
+  if (!CL(g)){ const h = g.role === 'join' ? (g.hostSeat ? P.msgJ(g) : null) : P.msgN(g); return h ? [h] : []; }
+  const ps = EC.SEATS.map(w => P.msgP(g, w));
+  if (g.role === 'host') return [P.msgL(g, g.tag || '0')].concat(ps, g.started ? [P.msgG(g)] : []);
+  if (!g.started) return g.tag ? [P.msgQ(g, g.tag, g.me || myName)] : [];
+  return ps.concat([P.msgG(g)]);
+}
+function sendG(g, lines){ if (!lines.length) return; if (g.net.internet) NET.publish(g.gid, lines); if (g.net.sound && SND.started && g === G) chirp(lines); }
+// Ask the host for a seat. The tag tells same-name phones apart; a seated phone never changes it, and one still asking
+// avoids any tag already seated under its name (those belong to other phones).
+function askSeat(g){
+  if (!g.me) g.me = P.cleanName(myName) || 'Guest';
+  const taken = Object.values(g.roster || {}).filter(r => r.n === g.me).map(r => r.t);
+  if (!g.mySeat) for (let k = 0; k < 40 && (!g.tag || taken.includes(g.tag)); k++) g.tag = P.newTag();
+  g.sentQ = Date.now(); sendG(g, [P.msgQ(g, g.tag, g.me)]);
+}
+function becomeClassic(g){
+  g.kind = 'c'; g.started = false; g.roster = g.roster || {}; g.names = {}; g.tag = g.tag || P.newTag(); g.me = g.me || P.cleanName(myName) || 'Guest';
+  if (g === G) S = null;
+}
+function seatMe(g){
+  if (!g.tag) return false;
+  const R = g.roster || {}, w = EC.SEATS.find(s => R[s] && R[s].t === g.tag && R[s].n === g.me) || null;
+  if (w === g.mySeat || (!w && g.started && g.mySeat)) return false;
+  const first = !g.mySeat && w; g.mySeat = w; g.hostSeat = g.hostSeat || null;
+  if (first && prefs.alerts) setTimeout(() => announceAlert(g), 400);
+  return true;
+}
+function lobbyMsg(g, m, cur){
+  const R = g.roster = g.roster || {}; g.names = g.names || {};
+  let changed = false, started = false;
+  if (m.type === 'L'){
+    // wait for the rest of the host's batch (the seat list) before asking, so a free tag can be chosen
+    if (g.role !== 'host' && !g.mySeat && !g.started && (!g.sentQ || Date.now() - g.sentQ > 8000)){ g.sentQ = Date.now(); setTimeout(() => { if (!g.mySeat && !g.started && EC.SEATS.some(w => !(g.roster || {})[w])) askSeat(g); }, 60); }
+  } else if (m.type === 'Q'){
+    if (g.role !== 'host') return;
+    let w = EC.SEATS.find(s => R[s] && R[s].t === m.tag && R[s].n === m.name);
+    if (!w){
+      const open = g.started ? EC.SEATS.slice(0, g.n).filter(s => R[s] && R[s].open) : EC.SEATS.filter(s => !R[s]);
+      w = open.find(s => R[s] && R[s].n.toLowerCase() === m.name.toLowerCase()) || open[0];
+      if (w){ R[w] = {t:m.tag, n:m.name}; g.names[w] = m.name; changed = true;
+        if (cur) toastNow(`${esc(m.name)} joined`, g.started ? 'They take a seat and catch up on every move so far.' : 'They’re at the table. Start when everyone is in.'); }
+    }
+    const lines = helloLines(g);
+    if (g.started){ const ch = checksOf(g); g.moves.forEach((c, i) => lines.push(P.msgM(g, i, ch[i]))); if (g.oneSeat) lines.push(P.msgX(g, g.oneSeat)); }
+    if (g.mySeat && (prefs.alerts || g.sentA)) lines.push(P.msgA(g, g.mySeat, myKey()));
+    sendG(g, lines);
+  } else if (m.type === 'P'){
+    if (g.role === 'host' && !g.started) return;
+    const old = R[m.seat];
+    if (m.tag){ if (!old || old.t !== m.tag || old.n !== m.name){ R[m.seat] = {t:m.tag, n:m.name}; g.names[m.seat] = m.name; changed = true; }
+      if (g.mySeat === m.seat && !g.tag){ g.tag = m.tag; g.me = m.name; } }      // a copy opened from an alert link learns its tag
+    else if (old && !g.started){ delete R[m.seat]; delete g.names[m.seat]; changed = true; }
+    if (g.role !== 'host') changed = seatMe(g) || changed;
+  } else if (m.type === 'G'){
+    if (g.role === 'host' || g.started) return;
+    g.n = m.n; g.started = true; EC.SEATS.slice(0, m.n).forEach(w => { if (R[w]) g.names[w] = R[w].n; });
+    seatMe(g); changed = started = true;
+  }
+  if (!changed) return;
+  summarize(g); LS.set('games', games);
+  if (!cur) return;
+  if (started){ openGame(g.gid); toastNow('The table is set', g.mySeat ? `You’re playing as ${esc(g.names[g.mySeat])} with ${plu(g.n - 1, 'other player')}.` : 'The table started without this phone, so you’re watching.'); }
+  else render();
+}
+function hostClassic(via){
+  saveName();
+  const tag = P.newTag(), me = P.cleanName(myName) || 'Host';
+  const g = makeGame({kind:'c', role:'host', hostSeat:'A', mySeat:'A', tag, me, started:false, n:null, roster:{A:{t:tag, n:me}}, names:{A:me}, net:{internet:via !== 'sound', sound:via !== 'internet'}});
+  games[g.gid] = g; openGame(g.gid);
+  if (prefs.coach && !prefs.seen.cprimer){ prefs.seen.cprimer = 1; savePrefs(); openSheet({k:'primer', n:0}); }
+}
+function startTable(){
+  const R = G.roster || {}, seated = EC.SEATS.filter(w => R[w]); if (seated.length < 2) return;
+  const nr = {}; seated.forEach((w, i) => { nr[EC.SEATS[i]] = R[w]; });
+  G.roster = nr; G.n = seated.length; G.started = true; G.names = {}; Object.keys(nr).forEach(w => { G.names[w] = nr[w].n; });
+  G.mySeat = G.hostSeat = EC.SEATS.find(w => nr[w].t === G.tag && nr[w].n === G.me) || 'A';
+  const lines = helloLines(G); if (prefs.alerts) lines.push(P.msgA(G, G.mySeat, myKey()));
+  sendAll(lines); openGame(G.gid);
+}
+
 // ---------- state changes & sync ----------
 function setState(N, local, quiet){
-  const Pv = S; const pa = Pv && Pv.id === N.id ? E.actor(Pv) : null;
+  const X = P.engOf(G), Pv = S; const pa = Pv && Pv.id === N.id ? X.actor(Pv) : null;
   S = N; saveStore();
-  const na = E.actor(S);
+  const na = X.actor(S);
   if (!local && !quiet && prefs.flash && Pv && Pv.id === N.id && isNet() && G.mySeat && !G.oneSeat && na === G.mySeat && pa !== G.mySeat && S.phase !== 'over') turnFlash();
   const turnChanged = Pv && Pv.id === N.id && (N.turnNo !== Pv.turnNo || N.phase === 'over');
   const undone = (S.fx || []).some(f => f.k === 'undo');
@@ -1607,10 +2384,13 @@ function setState(N, local, quiet){
   }
   if (na) ui.lastActor = na;
   // drop stale UI selections
+  if (CL()) ui.csel = [];
+  else {
   ui.sel = ui.sel.filter(c => S.board[c] && S.board[c] !== 'y');
   if (!E.takeOK(S, ui.sel)) ui.sel = [];
   if (!canAct() || S.phase !== 'turn'){ ui.sel = []; ui.goldSel = null; ui.resFrom = null; }
   if (ui.goldSel != null && S.board[ui.goldSel] !== 'y') ui.goldSel = null;
+  }
   if (ui.sheet && ['card','deck'].includes(ui.sheet.k)) ui.sheet = null;
   if (S.phase !== 'pend') ui.peek = false;
   render(quiet ? null : Pv);
@@ -1618,26 +2398,41 @@ function setState(N, local, quiet){
 }
 // ---------- store ----------
 function summarize(g, s){
+  if (CL(g)){
+    if (!g.started){ g.sum = 'Lobby · ' + plu(EC.SEATS.filter(w => (g.roster || {})[w]).length, 'player') + ' seated'; return; }
+    try { s = s || P.replay(g); } catch (e){ return; }
+    const a = EC.actor(s);
+    g.sum = s.phase === 'over' ? 'Finished: ' + s.winner.who.map(w => g.names[w]).join(' & ') + ' won' : `Round ${s.round} · ${g.names[a]} to play · ` + s.seats.map(w => EC.points(s.P[w])).join('–') + ' pts';
+    return;
+  }
   try { s = s || P.replay(g); } catch (e){ return; }
   const a = E.actor(s), n = g.names;
   g.sum = s.phase === 'over' ? `Finished: ${n[s.winner.who]} won`
     : !g.mySeat && g.role === 'join' ? 'Waiting for the host’s invite'
     : `Turn ${s.turnNo} · ${n[a]} to play · ${E.points(s.P.A)}–${E.points(s.P.B)} pts`;
 }
-function saveStore(){ if (G && S){ G.updated = Date.now(); summarize(G, S); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
+function saveStore(){ if (G && (S || CL())){ G.updated = Date.now(); summarize(G, S || undefined); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
 function decorate(N){ N.names = Object.assign({}, G.names); return N; }
 function makeGame(o){ const gid = o.gid || P.newGid();
   return Object.assign({created:Date.now(), updated:Date.now(), names:{A:'Player 1', B:'Player 2'}, moves:[], role:'local', hostSeat:null, mySeat:null, oneSeat:null, xAt:0, hadX:false,
     net:{internet:false, sound:false}, joined:false, sentJnet:false, sentJsnd:false, exp:{}, buf:{}, warn:null, sndLast:[], alert:{}}, o, {gid}); }
 function safeReplay(g){
-  let s = E.newGame({gid:g.gid, a:g.names.A, b:g.names.B, created:g.created});
-  for (let i = 0; i < g.moves.length; i++){ try { s = E.apply(s, P.decode(s, g.moves[i])); } catch (e){ g.moves.length = i; g.warn = 'Some moves couldn’t be played. Tap Resend on the other phone.'; break; } }
+  let s = P.fresh(g); const X = P.engOf(g);
+  for (let i = 0; i < g.moves.length; i++){ try { s = X.apply(s, P.decode(s, g.moves[i])); } catch (e){ g.moves.length = i; g.warn = 'Some moves couldn’t be played. Tap Resend on the other phone.'; break; } }
   return s;
 }
 function openGame(gid){
   G = games[gid]; if (!G) return;
+  if (CL() && !G.started){
+    S = null; ui.home = false; ui.gate = null; ui.recap = null; ui.sheet = null; ui.csel = [];
+    if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
+    saveStore(); render();
+    if (G.role === 'host') sendAll(helloLines(G).concat(prefs.alerts ? [P.msgA(G, G.mySeat, myKey())] : []));
+    else if (!G.mySeat) askSeat(G);
+    return;
+  }
   S = decorate(safeReplay(G)); applied = G.moves.length;
-  ui.home = false; ui.overSeen = S.phase === 'over' ? S.v : null; ui.lastFx = S.v; ui.gate = null; ui.recap = null; ui.sheet = null; ui.sel = []; ui.goldSel = null; ui.resFrom = null; ui.lastActor = E.actor(S); ui.turnBase = S;
+  ui.home = false; ui.overSeen = S.phase === 'over' ? S.v : null; ui.lastFx = S.v; ui.gate = null; ui.recap = null; ui.sheet = null; ui.sel = []; ui.csel = []; ui.goldSel = null; ui.resFrom = null; ui.lastActor = P.engOf(G).actor(S); ui.turnBase = S;
   ui.quietUntil = Date.now() + 5000;      // moves replayed from the relay right after opening apply silently
   if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
   saveStore(); render();
@@ -1650,20 +2445,22 @@ function act(a){
   if (a.type === 'undo' ? !canUndo() : !canAct()) return;
   if (a.type === 'undo') a.by = isNet() ? G.mySeat : null;
   let code, N;
-  try { code = P.encode(S, a); N = E.apply(S, a); } catch (e){ toastNow('Not allowed', esc(e.message)); return; }
+  try { code = P.encode(S, a); N = P.engOf(G).apply(S, a); } catch (e){ toastNow('Not allowed', esc(e.message)); return; }
   const before = S, base = ui.turnBase;
   G.moves.push(code); applied = G.moves.length; decorate(N);
-  ui.sel = []; ui.goldSel = null; ui.resFrom = null;
+  ui.sel = []; ui.goldSel = null; ui.resFrom = null; ui.csel = [];
   setState(N, true);
   if (isNet()){ sendMove(G.moves.length - 1); pushTurn(before, N, base); }
 }
 // ---------- push alerts (ntfy) ----------
 const siteURL = () => location.origin + location.pathname;
 // Link that rebuilds this game for that seat in any browser (the ntfy app opens links in the default browser, not the Home Screen app).
-const gameURL = (g, seat) => siteURL() + '?g=' + g.gid + '&s=' + seat + '&h=' + g.hostSeat + '&a=' + encodeURIComponent(g.names.A) + '&b=' + encodeURIComponent(g.names.B);
+const gameURL = (g, seat) => CL(g) ? siteURL() + '?g=' + g.gid + '&k=c&n=' + g.n + '&s=' + seat + '&h=' + (g.hostSeat || 'A') + EC.SEATS.slice(0, g.n).map(w => '&' + w.toLowerCase() + '=' + encodeURIComponent(g.names[w] || '')).join('')
+  : siteURL() + '?g=' + g.gid + '&s=' + seat + '&h=' + g.hostSeat + '&a=' + encodeURIComponent(g.names.A) + '&b=' + encodeURIComponent(g.names.B);
 const myKey = () => prefs.alerts ? prefs.alertKey : null;
 function pushTurn(P0, N, base){
   if (!isNet() || G.oneSeat || !G.mySeat) return;
+  if (CL()) return cPushTurn(P0, N, base);
   const o = E.opp(G.mySeat), key = (G.alert || {})[o]; if (!key) return;
   const me = nm(G.mySeat).replace(/&[^;]+;/g, ''), code = G.gid;
   if (N.phase === 'over' && P0.phase !== 'over'){
@@ -1684,8 +2481,8 @@ function testAlert(){ NET.alert(prefs.alertKey, {title:'Facet Duel test alert', 
 function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
 function sendMove(i){
   const m = P.msgM(G, i, P.check(S));
-  if (G.net.internet){ const lines = [m]; if (G.role === 'join' && !G.sentJnet && G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet = true; } NET.publish(G.gid, lines); }
-  if (G.net.sound && SND.started){ const lines = [m]; if (G.role === 'join' && !G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd = true; } chirp(lines); }
+  if (G.net.internet){ const lines = [m]; if (!CL() && G.role === 'join' && !G.sentJnet && G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet = true; } NET.publish(G.gid, lines); }
+  if (G.net.sound && SND.started){ const lines = [m]; if (!CL() && G.role === 'join' && !G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd = true; } chirp(lines); }
   saveStore();
 }
 function chirp(lines){           // pack short messages into chirps of up to ~120 characters
@@ -1694,11 +2491,11 @@ function chirp(lines){           // pack short messages into chirps of up to ~12
   if (cur) out.push(cur);
   out.forEach(p => SND.send(p)); G.sndLast = (G.sndLast || []).concat(out).slice(-3); saveStore();
 }
-function checksOf(g){ let s = E.newGame({gid:g.gid, a:g.names.A, b:g.names.B}); return g.moves.map(c => { s = E.apply(s, P.decode(s, c)); return P.check(s); }); }
+function checksOf(g){ let s = P.fresh(g); const X = P.engOf(g); return g.moves.map(c => { s = X.apply(s, P.decode(s, c)); return P.check(s); }); }
 const hello = () => G.role === 'join' ? (G.hostSeat ? P.msgJ(G) : null) : P.msgN(G);
 function fullSync(){
-  const h = hello(); if (!h) return [];
-  const ch = checksOf(G), lines = [h]; G.moves.forEach((c, i) => lines.push(P.msgM(G, i, ch[i])));
+  const lines = helloLines(G); if (!lines.length) return [];
+  const ch = checksOf(G); G.moves.forEach((c, i) => lines.push(P.msgM(G, i, ch[i])));
   if (G.oneSeat) lines.push(P.msgX(G, G.oneSeat)); else if (G.hadX) lines.push(P.msgY(G, G.mySeat));
   if (G.mySeat && (prefs.alerts || G.sentA)) lines.push(P.msgA(G, G.mySeat, myKey()));
   return lines;
@@ -1706,7 +2503,7 @@ function fullSync(){
 function sendAll(lines){ if (!lines.length) return; if (G.net.internet) NET.publish(G.gid, lines); if (G.net.sound && SND.started) chirp(lines); }
 function sndLastLines(){   // what to re-chirp: the last chirps, or the invite plus the latest move
   if (G.sndLast && G.sndLast.length) return G.sndLast;
-  const i = G.moves.length - 1, lines = [hello()];
+  const i = G.moves.length - 1, lines = helloLines(G);
   if (i >= 0){ const ch = checksOf(G); lines.push(P.msgM(G, i, ch[i])); }
   return [lines.filter(Boolean).join('\n')].filter(Boolean);
 }
@@ -1722,7 +2519,8 @@ function onText(text, via, time){
   const m = P.parse(text); if (!m) return;
   let g = games[m.gid];
   if (!g){
-    if (m.type !== 'N') return;
+    if (m.type !== 'N' && m.type !== 'L') return;
+    if (ui.joining && via === 'sound' && m.type === 'L'){ g = games[m.gid] = makeGame({gid:m.gid, role:'join', kind:'c', started:false, roster:{}, tag:P.newTag(), me:P.cleanName(myName) || 'Guest', net:{internet:false, sound:true}}); ui.joining = null; closeSheet(); openGame(m.gid); toastNow('Found a table', `${esc(m.name)}’s classic table. Asking for a seat…`); return; }
     if (ui.joining && via === 'sound'){ g = games[m.gid] = makeGame({gid:m.gid, role:'join', net:{internet:false, sound:true}}); applyN(g, m); ui.joining = null; openGame(m.gid); toastNow('Joined!', `You’re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
     if (G && isNet() && !ui.home){ ui.invite = Object.assign({}, m, {via}); renderLayer(); }
     return;
@@ -1731,11 +2529,16 @@ function onText(text, via, time){
   if (cur && Date.now() < (ui.quietUntil || 0)) ui.quietUntil = Math.max(ui.quietUntil, Date.now() + 1500);
   if (m.type === 'R'){                       // someone (often this same player on another browser) is catching up
     if (!cur || !g.mySeat || !g.net.internet || (time && Date.now() / 1000 - time > 120)) return;
-    if (g.moves.length > m.i){ const ch = checksOf(g), lines = [hello()].filter(Boolean); for (let i = m.i; i < g.moves.length; i++) lines.push(P.msgM(g, i, ch[i]));
+    if (g.moves.length > m.i){ const ch = checksOf(g), lines = helloLines(g); for (let i = m.i; i < g.moves.length; i++) lines.push(P.msgM(g, i, ch[i]));
       if (g.oneSeat) lines.push(P.msgX(g, g.oneSeat)); if ((g.alert || {})[g.mySeat] !== undefined || prefs.alerts) lines.push(P.msgA(g, g.mySeat, myKey())); NET.publish(g.gid, lines); }
     else if (m.i > g.moves.length && Date.now() - (ui.lastR || 0) > 30000){ ui.lastR = Date.now(); NET.publish(g.gid, [P.msgR(g, g.moves.length)]); }
     return;
   }
+  if (m.type === 'L' || m.type === 'Q' || m.type === 'P' || m.type === 'G'){
+    if (!CL(g)){ if (g.role === 'join' && !g.hostSeat && !g.moves.length && m.type !== 'Q') becomeClassic(g); else return; }
+    lobbyMsg(g, m, cur); return;
+  }
+  if (CL(g) && (m.type === 'N' || m.type === 'J')) return;
   if (m.type === 'N'){ if (g.role === 'join' && !g.hostSeat){ applyN(g, m); changed = true; if (cur) toastNow('Connected', `Joined ${esc(m.name)}’s game.`); } }
   else if (m.type === 'J'){ if (g.role === 'host'){ const s = E.opp(g.hostSeat); if (g.names[s] !== m.name || !g.joined){ const first = !g.joined; g.names[s] = m.name; g.joined = true; changed = true; if (first && cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); if (first && prefs.alerts) announceAlert(g); } } }
   else if (m.type === 'M'){
@@ -1759,10 +2562,11 @@ function applyN(g, m){ g.hostSeat = m.hostSeat; g.mySeat = E.opp(m.hostSeat); g.
   if (prefs.alerts) setTimeout(() => announceAlert(g), 400);
   if (g.net.internet && !g.sentJnet){ NET.publish(g.gid, [P.msgJ(g)]); g.sentJnet = true; } }
 function syncCurrent(rewrite, newMoves){
-  let N = S, start = applied;
-  if (rewrite){ N = E.newGame({gid:G.gid, a:G.names.A, b:G.names.B, created:G.created}); start = 0; }
+  if (!S){ saveStore(); render(); return; }
+  let N = S, start = applied; const X = P.engOf(G);
+  if (rewrite){ N = P.fresh(G); start = 0; }
   for (let i = start; i < G.moves.length; i++){
-    try { N = E.apply(N, P.decode(N, G.moves[i])); }
+    try { N = X.apply(N, P.decode(N, G.moves[i])); }
     catch (e){ G.moves.length = i; G.warn = `Move ${i + 1} from the other phone couldn’t be played here. Tap Resend on their phone.`; break; }
     const x = G.exp[i]; if (x){ if (x !== P.check(N)) G.warn = `Move ${i + 1} doesn’t match the other phone. Tap Resend on either phone.`; else { delete G.exp[i]; if (i === G.moves.length - 1) G.warn = null; } }
   }
@@ -1824,6 +2628,30 @@ document.addEventListener('click', ev => {
   if (a === 'scrim'){ if (ev.target === t) closeSheet(); return; }
   switch (a){
     case 'close': closeSheet(); break;
+    // ----- classic table
+    case 'ctok': cTapTok(d.t); break;
+    case 'ctake': if ((ui.csel || []).length && EC.takeOK(S, ui.csel)) act({type:'take', cols:ui.csel.slice()}); break;
+    case 'cclear': ui.csel = []; render(); break;
+    case 'ccard': openSheet({k:'card', src:+d.slot}); break;
+    case 'cdeck': openSheet({k:'deck', l:+d.l}); break;
+    case 'cbuy': { const src = /^R/.test(d.src) ? d.src : +d.src; closeSheet(); act({type:'buy', src}); break; }
+    case 'cres': { const from = /^D/.test(d.from) ? d.from : +d.from; closeSheet(); act({type:'reserve', from}); break; }
+    case 'cdisc': act({type:'discard', c:d.t}); break;
+    case 'cnoble': act({type:'noble', r:+d.r}); break;
+    case 'cnobinfo': openSheet({k:'cnob', r:+d.r}); break;
+    case 'ctokinfo': openSheet({k:'ctokinfo', t:d.t}); break;
+    case 'cownedinfo': { const C = CC[+d.id]; openSheet({k:'confirm', title:esc(C.n), text:`<div class="bigcard">${ccardFace(+d.id)}<ul class="lines"><li>Bonus: ${tn(C.c)} ${gem(C.c)}</li><li>${C.p ? plu(C.p, 'point') : 'No points'}</li><li>Cost: ${ccostInline(C)}</li></ul></div>`, ok:'Close', back:ui.sheet}); ui.pending = null; break; }
+    case 'cn': cReadSetupNames(); ui.cn = +d.n; LS.set('cn', ui.cn); renderLayer(); break;
+    case 'cstart': { const names = cReadSetupNames(), n = ui.cn || LS.get('cn', 3), nm4 = {};
+      EC.SEATS.slice(0, n).forEach((w, i) => { nm4[w] = names[i] || 'Player ' + (i + 1); });
+      const g = makeGame({kind:'c', role:'local', n, names:nm4, started:true}); games[g.gid] = g; ui.sheet = null; openGame(g.gid);
+      if (prefs.coach && !prefs.seen.cprimer){ prefs.seen.cprimer = 1; savePrefs(); openSheet({k:'primer', n:0}); } break; }
+    case 'kind': saveName(); ui.kind = d.k; LS.set('kind', ui.kind); ui.joinBox = false; render(); break;
+    case 'lstart': startTable(); break;
+    case 'lkick': { const w = d.s; if (G.role !== 'host' || G.started || w === G.mySeat) break; delete G.roster[w]; delete G.names[w]; sendAll([P.msgP(G, w)]); saveStore(); render(); break; }
+    case 'lleave': { const g = G, host = g.role === 'host';
+      ui.pending = () => { delete games[g.gid]; goHome(); };
+      openSheet({k:'confirm', title:host ? 'Cancel this table?' : 'Leave this table?', text:host ? 'The lobby closes on this phone. Anyone who joined can delete it from their list.' : 'This phone gives up its seat request. The host can remove your seat.', ok:host ? 'Cancel table' : 'Leave'}); break; }
     case 'cell': tapCell(+d.c); break;
     case 'take': if (ui.sel.length) act({type:'take', cells:ui.sel.slice()}); break;
     case 'usefavor': if (ui.sel.length === 1) act({type:'favor', cell:ui.sel[0]}); break;
@@ -1836,7 +2664,7 @@ document.addEventListener('click', ev => {
     case 'card': { const slot = +d.slot; if (canAct() && S.phase === 'turn' && ui.resFrom == null && ui.goldSel != null && !E.mustRefill(S)){ doReserve(slot); break; } openSheet({k:'card', src:slot}); break; }
     case 'deck': { const l = +d.l; if (canAct() && S.phase === 'turn' && ui.goldSel != null && S.decks[l].length && !E.mustRefill(S)){ doReserve('D' + l); break; } openSheet({k:'deck', l}); break; }
     case 'resinfo': { const who = d.who, k = +d.k, id = S.P[who].res[k];
-      if (S.P[who].hid.includes(id) && !seesSecrets(who)){ openSheet({k:'confirm', title:'Secret reserved card', text:`${nm(who)} reserved the top card of the level ${CARDS[id].l} deck. Only they can see it until they buy it.`, ok:'OK'}); ui.pending = null; break; }
+      if (S.P[who].hid.includes(id) && !seesSecrets(who)){ openSheet({k:'confirm', title:'Secret reserved card', text:`${nm(who)} reserved the top card of the level ${(CL() ? CC : CARDS)[id].l} deck. Only they can see it until they buy it.`, ok:'OK'}); ui.pending = null; break; }
       openSheet({k:'card', src:'R' + k, who, back:ui.sheet && ui.sheet.k === 'vault' ? ui.sheet : null}); break; }
     case 'buy': { const src = /^R/.test(d.src) ? d.src : +d.src; closeSheet(); act(Object.assign({type:'buy', src}, d.col ? {col:d.col} : {})); break; }
     case 'reserve': { const from = /^D/.test(d.from) ? d.from : +d.from; closeSheet(); doReserve(from); break; }
@@ -1854,6 +2682,7 @@ document.addEventListener('click', ev => {
     case 'back': openSheet(ui.sheet.back); break;
     case 'sug': { const s = (ui.sugs || [])[+d.k]; if (!s) break; const x = s.act;
       if (x.k === 'card') openSheet({k:'card', src:x.src, who:typeof x.src === 'string' ? S.turn : undefined});
+      else if (x.k === 'ctake'){ ui.csel = x.cols.slice(); render(); const c = document.getElementById('bk-' + x.cols[0]); if (c && c.scrollIntoView) c.scrollIntoView({block:'center', behavior:RM ? 'auto' : 'smooth'}); }
       else if (x.k === 'take'){ ui.sel = x.cells.slice(); ui.goldSel = null; render(); const c = document.getElementById('cell-' + x.cells[0]); if (c && c.scrollIntoView) c.scrollIntoView({block:'center', behavior:RM ? 'auto' : 'smooth'}); }
       else if (x.k === 'refill') act({type:'refill'});
       else if (x.k === 'favorhint'){ const c = S.board.indexOf(x.c); if (c >= 0){ ui.sel = [c]; render(); toastNow('Use a favor', `Tap “Use favor” under the tray to take that ${tn(x.c)} without using your main action.`); } }
@@ -1878,12 +2707,12 @@ document.addEventListener('click', ev => {
     case 'copytopic': try { navigator.clipboard.writeText('fda-' + prefs.alertKey).then(() => toastNow('Copied', 'Paste it into ntfy when subscribing.')); } catch (e){ toastNow('Topic', 'fda-' + prefs.alertKey); } break;
     case 'toastok': ui.toastQ.shift(); renderLayer(); break;
     case 'gateok': ui.gate = null; ui.recap = null; render(); break;
-    case 'rename': { const A = P.cleanName($('#rnA').value) || 'Player 1', B = P.cleanName($('#rnB').value) || 'Player 2'; meta(g => { g.names = {A, B}; }); closeSheet(); break; }
+    case 'rename': { const seats = CL() ? S.seats : ['A','B'], nn = {}; seats.forEach((w, i) => { const el = $('#rn' + w); nn[w] = P.cleanName(el && el.value) || 'Player ' + (i + 1); }); meta(g => { g.names = nn; }); closeSheet(); break; }
     case 'home': goHome(); break;
     // ----- home screen
     case 'hseat': ui.hseat = d.s; document.querySelectorAll('[data-act=hseat]').forEach(b => b.classList.toggle('on', b.dataset.s === d.s)); break;
-    case 'hostnet': hostGame('internet'); break;
-    case 'hostsnd': soundStartOrWarn().then(ok => { if (ok) hostGame('sound'); }); break;
+    case 'hostnet': if (ui.kind === 'c') hostClassic('internet'); else hostGame('internet'); break;
+    case 'hostsnd': soundStartOrWarn().then(ok => { if (ok){ if (ui.kind === 'c') hostClassic('sound'); else hostGame('sound'); } }); break;
     case 'joinnet': saveName(); ui.joinBox = true; render(); setTimeout(() => { const c = $('#jcode'); if (c) c.focus(); }, 60); break;
     case 'joingo': { saveName(); const code = ($('#jcode').value || '').trim().toLowerCase();
       if (!/^[0-9a-z]{5}$/.test(code)){ toastNow('Check the code', 'Game codes are 5 letters or numbers.'); break; }
@@ -1892,11 +2721,11 @@ document.addEventListener('click', ev => {
     case 'joincancel': { const g = G; if (g && !g.mySeat) delete games[g.gid]; goHome(); break; }
     case 'joinsnd': saveName(); soundStartOrWarn().then(ok => { if (ok){ ui.joining = {any:true}; openSheet({k:'listen'}); } }); break;
     case 'joinsndcancel': ui.joining = null; SND.stop(); closeSheet(); break;
-    case 'local': { saveName(); const g = makeGame({role:'local'}); g.names = {A:myName || 'Player 1', B:LS.get('name2', 'Player 2')}; games[g.gid] = g; openGame(g.gid);
+    case 'local': saveName(); if (ui.kind === 'c'){ ui.cn = LS.get('cn', 3); openSheet({k:'csetup'}); break; } { const g = makeGame({role:'local'}); g.names = {A:myName || 'Player 1', B:LS.get('name2', 'Player 2')}; games[g.gid] = g; openGame(g.gid);
       if (prefs.coach && !prefs.seen.primer){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } break; }
     case 'gopen': openGame(d.g); break;
     case 'gdel': ui.pending = () => { delete games[d.g]; if (G && G.gid === d.g) goHome(); else { LS.set('games', games); render(); } };
-      openSheet({k:'confirm', title:'Delete this game?', text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`, ok:'Delete'}); break;
+      openSheet({k:'confirm', title:'Delete this game?', text:`${esc(gameTitle(games[d.g]))} (code ${d.g}) will be removed from this phone.`, ok:'Delete'}); break;
     // ----- linking
     case 'tnet': if (!isNet()) break; G.net.internet = !G.net.internet;
       if (G.net.internet){ NET.connect(G.gid); NET.publish(G.gid, fullSync()); } else NET.disconnect();
@@ -1912,20 +2741,21 @@ document.addEventListener('click', ev => {
     case 'resendsnd': { const last = sndLastLines(); last.forEach(p => SND.send(p)); toastNow('Resending by sound', last.length + ' chirp' + (last.length === 1 ? '' : 's') + ' queued.'); break; }
     case 'fullsnd': { const lines = fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
     case 'onephone': G.oneSeat = G.mySeat; G.xAt = G.moves.length; G.hadX = true; sendAll([P.msgX(G, G.mySeat)]); decorate(S); saveStore(); ui.sheet = null; render();
-      toastNow('One phone', 'This phone now plays both sides. The other phone watches live.'); break;
+      toastNow('One phone', CL() ? 'This phone now plays every seat. The other phones watch live.' : 'This phone now plays both sides. The other phone watches live.'); break;
     case 'takeover': G.oneSeat = G.mySeat; G.xAt = G.moves.length; G.hadX = true; sendAll([P.msgX(G, G.mySeat)]); decorate(S); saveStore(); ui.sheet = null; render(); break;
     case 'twophones': { const ch = checksOf(G), lines = [P.msgY(G, G.mySeat)]; for (let i = G.xAt || 0; i < G.moves.length; i++) lines.push(P.msgM(G, i, ch[i]));
-      G.oneSeat = null; sendAll(lines); decorate(S); saveStore(); ui.sheet = null; ui.gate = null; render(); toastNow('Two phones again', 'The other phone is catching up on the moves made meanwhile.'); break; }
+      G.oneSeat = null; sendAll(lines); decorate(S); saveStore(); ui.sheet = null; ui.gate = null; render(); toastNow(CL() ? 'Every phone again' : 'Two phones again', CL() ? 'The other phones catch up on the moves made meanwhile.' : 'The other phone is catching up on the moves made meanwhile.'); break; }
     case 'upgrade': ui.upSeat = ui.upSeat || 'A'; openSheet({k:'upgrade'}); break;
     case 'upseat': ui.upSeat = d.s; renderLayer(); break;
     case 'upvia': ui.upVia = d.v; renderLayer(); break;
     case 'upgo': { const via = ui.upVia || 'internet', s = ui.upSeat || 'A';
       const go = () => { G.role = 'host'; G.hostSeat = G.mySeat = s; G.net = {internet:via !== 'sound', sound:via !== 'internet'}; G.joined = false; G.oneSeat = null;
+        if (CL()){ G.tag = P.newTag(); G.me = P.cleanName(G.names[s]); G.roster = {}; S.seats.forEach(w => { G.roster[w] = w === s ? {t:G.tag, n:G.me} : {t:P.newTag(), n:P.cleanName(G.names[w]) || w, open:true}; }); }
         if (G.net.internet) NET.connect(G.gid); sendAll(fullSync()); decorate(S); saveStore(); ui.sheet = null; ui.gate = null; render();
-        toastNow('Hosting', `Code <span class="code">${G.gid}</span>. The other phone joins ${via === 'sound' ? 'by sound' : 'with this code'} and catches up on every move.`); };
+        toastNow('Hosting', `Code <span class="code">${G.gid}</span>. ${CL() ? 'The other phones join' : 'The other phone joins'} ${via === 'sound' ? 'by sound' : 'with this code'} and catches up on every move.`); };
       if (via !== 'internet') soundStartOrWarn().then(ok => { if (ok) go(); }); else go(); break; }
     case 'invjoin': { const m = ui.invite; ui.invite = null; const net = {internet:m.via === 'internet' || (G && G.net.internet), sound:m.via === 'sound' || (G && G.net.sound)};
-      if (!games[m.gid]){ const g = games[m.gid] = makeGame({gid:m.gid, role:'join', net}); applyN(g, m); }
+      if (!games[m.gid]){ if (m.type === 'L'){ games[m.gid] = makeGame({gid:m.gid, role:'join', kind:'c', started:false, roster:{}, names:{}, tag:P.newTag(), me:P.cleanName(myName) || 'Guest', net}); } else { const g = games[m.gid] = makeGame({gid:m.gid, role:'join', net}); applyN(g, m); } }
       openGame(m.gid); break; }
     case 'invno': ui.invite = null; renderLayer(); break;
     case 'confirmok': { const f = ui.pending; ui.pending = null; const back = ui.sheet && ui.sheet.back; closeSheet(); if (f) f(); else if (back) openSheet(back); break; }
@@ -1941,6 +2771,12 @@ document.addEventListener('change', ev => {
   if (ev.target.id === 'svol') SND.setOpt('vol', +ev.target.value);
 });
 function rematch(){
+  if (CL()){ const old = G;
+    if (!isNet()){ const g = makeGame({kind:'c', role:'local', n:old.n, names:Object.assign({}, old.names), started:true}); games[g.gid] = g; ui.overSeen = null; openGame(g.gid); return; }
+    const tag = old.tag || P.newTag(), me = P.cleanName(old.names[old.mySeat]) || P.cleanName(myName) || 'Host';
+    const g = makeGame({kind:'c', role:'host', hostSeat:'A', mySeat:'A', tag, me, started:false, n:null, roster:{A:{t:tag, n:me}}, names:{A:me}, net:Object.assign({}, old.net)});
+    games[g.gid] = g; if (old.net.internet) NET.publish(old.gid, [P.msgL(g, tag)]);
+    ui.overSeen = null; openGame(g.gid); return; }
   const old = G, net = isNet();
   const g = makeGame({role:net ? 'host' : 'local', hostSeat:net ? old.mySeat : null, mySeat:net ? old.mySeat : null, names:Object.assign({}, old.names), net:Object.assign({}, old.net)});
   games[g.gid] = g;
@@ -1953,10 +2789,17 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ui.sheet
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.card[data-act]')){ ev.preventDefault(); ev.target.click(); }
   if (ev.key === 'Enter' && ev.target.id === 'jcode'){ ev.preventDefault(); const b = document.querySelector('[data-act=joingo]'); if (b) b.click(); } });
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__FD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, get ui(){ return ui; }, onText, NET, SND, P, E, suggestions:w => suggestions(w) };
+window.__FD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, get ui(){ return ui; }, onText, NET, SND, P, E, EC, act:a => act(a), suggestions:w => CL() ? cSuggestions(w) : suggestions(w) };
 function fromLink(){
   try {
     const q = new URLSearchParams(location.search), gid = q.get('g'), s = q.get('s'), h = q.get('h');
+    if (q.get('k') === 'c'){ const n = +q.get('n');
+      if (!gid || !/^[0-9a-z]{5}$/.test(gid) || !(n >= 2 && n <= 4) || !/^[A-D]$/.test(s || '') || EC.SEATS.indexOf(s) >= n) return null;
+      const names = {}; EC.SEATS.slice(0, n).forEach((w, i) => { names[w] = P.cleanName(q.get(w.toLowerCase())) || 'Player ' + (i + 1); });
+      const hs = /^[A-D]$/.test(h || '') ? h : 'A';
+      if (!games[gid]) games[gid] = makeGame({gid, kind:'c', n, started:true, roster:{}, role:s === hs ? 'host' : 'join', hostSeat:hs, mySeat:s, names, net:{internet:true, sound:false}, joined:true, fromLink:true});
+      else { const g = games[gid]; g.net.internet = true; if (!g.mySeat){ g.mySeat = s; if (!g.started){ g.started = true; g.n = n; g.names = names; } } }
+      history.replaceState(null, '', location.pathname); LS.set('games', games); return gid; }
     if (!gid || !/^[0-9a-z]{5}$/.test(gid) || !/^[AB]$/.test(s || '') || !/^[AB]$/.test(h || '')) return null;
     const names = {A:P.cleanName(q.get('a')) || 'Player 1', B:P.cleanName(q.get('b')) || 'Player 2'};
     if (!games[gid]) games[gid] = makeGame({gid, role:s === h ? 'host' : 'join', hostSeat:h, mySeat:s, names, net:{internet:true, sound:false}, joined:true, fromLink:true});

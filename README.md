@@ -4,6 +4,11 @@ A two-player gem-trading duel. Take gems from a shared tray, buy jewel cards for
 win patrons with crowns, and be first to 20 points, 10 crowns, or 10 points in one colour.
 Original names, art and text; mechanics inspired by modern two-player gem-trading games.
 
+**Classic table (2–4 players):** pick *Classic table* on the home screen. Everyone shares one gem bank, buys cards
+for permanent discounts, and patrons visit when your cards meet their demand. When someone reaches 15 points the
+round finishes; most points wins (fewest cards breaks a tie). Play on one phone, or host online / by sound: the
+host opens a lobby, up to three more phones join with the code, and the host starts the table.
+
 **Play:** https://jeremyeic.github.io/facet-duel/
 
 ## Ways to play
@@ -28,7 +33,11 @@ The relay keeps messages for about 12 hours and allows roughly 250 messages per 
 break, tap *Resend everything* in the Connection menu.
 
 ## Development
-Everything lives in one file, `src/facet.src.html`, split into marked sections
-(`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` writes the site files (index.html, sw.js, manifest, icons, README) next to it.
+Everything lives in one file, `src/facet.src.html`, split into marked sections: ENGINE (duel rules), CLASSIC
+(classic-table rules), PROTO (messages and replay), NET (relay and sound) and UI. `python3 build.py` writes the site
+files (index.html, sw.js, manifest, icons, README) next to it.
 
-Build: 20261201-1838-caad0be9
+Tests: `python3 test/run_jsc.py` (rules and protocol, runs on macOS without Node), `python test/e2e.py` (browser
+end-to-end with Playwright), and the Node suites in `test/` (`npm test`).
+
+Build: 20261212-1551-e922dd21

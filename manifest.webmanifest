@@ -1,7 +1,7 @@
 {
   "name": "Facet Duel",
   "short_name": "Facet Duel",
-  "description": "A two-player gem-trading duel. One phone, two phones online, or by sound.",
+  "description": "A gem-trading card game: a two-player duel, or a classic table for 2 to 4. One phone, several phones online, or by sound.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
