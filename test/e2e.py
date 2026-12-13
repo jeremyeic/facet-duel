@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Browser end-to-end tests that run without Node (Python Playwright + Chromium).
 
-Each "phone" is its own browser context. The ntfy.sh relay is replaced by an in-process fake: an init script swaps
-EventSource and POSTs to ntfy.sh for stubs that talk to this script, which keeps each topic's history (like the
-relay's since=all) and delivers messages when pump() is called.
+Each "phone" is its own browser context. test/mock_relay.py stands in for the game relay (POST + WebSocket, the same
+protocol as relay/worker.js); turn alerts (POSTs to ntfy.sh) are caught in each page as window.__alerts. pump() waits
+until every phone has sent what it had and the relay has gone quiet.
 
 Covers:
   * saves: a game saved by the build in git HEAD (the live site) opens in the new build with the same game check
@@ -11,8 +11,14 @@ Covers:
   * classic: pass-and-play 4 players to the end, rematch
   * classic online: 3 phones (two guests with the same name), start, play, take-back, a late joiner who watches,
     an alert link for seat C that catches up and plays, one-phone mode and back
+  * alerts: no push while the other phone has the game on screen; a push once it's hidden
+  * relay: a dropped connection comes back by itself; a relay that forgot the game is refilled on reopen
+
+LIVE=https://jeremyeic.github.io/facet-duel/ runs the online sections (duel, classic online, alerts) against the
+published site and the real game relay.
 
 Usage: python test/e2e.py            (needs playwright: pip install playwright && playwright install chromium)
+       LIVE=https://jeremyeic.github.io/facet-duel/ python test/e2e.py
        HEADED=1 python test/e2e.py
 """
 import http.server, json, os, random, shutil, socketserver, subprocess, sys, tempfile, threading, time
@@ -40,71 +46,54 @@ srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Quiet); srv.daemon_threa
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{srv.server_address[1]}'
 
-# ---------- fake relay ----------
+# ---------- relay: test/mock_relay.py (moves); turn alerts are caught in the page ----------
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mock_relay import RELAY, serve_relay
+_relay = serve_relay(int(os.environ.get('RELAY_PORT') or 0))
+RELAY_BASE = 'http://127.0.0.1:%d' % _relay.server_address[1]
+LIVE = os.environ.get('LIVE')
 INIT = r'''
 (() => {
   try { const p = JSON.parse(localStorage.getItem('facet.prefs') || '{}'); p.seen = Object.assign(p.seen || {}, {primer:1, cprimer:1}); localStorage.setItem('facet.prefs', JSON.stringify(p)); } catch (e){}
+  %RELAY%
   const realFetch = window.fetch.bind(window);
   window.__alerts = [];
-  class FakeES {
-    constructor(url){ this.url = url; this.topic = url.split('/')[3]; window.__es = this; setTimeout(() => { this.onopen && this.onopen(); }, 0); window.__relayConnect(this.topic); }
-    __deliver(m){ if (this.closed) return; this.onmessage && this.onmessage({data:JSON.stringify(m)}); }
-    close(){ this.closed = true; if (window.__es === this) window.__es = null; }
-  }
-  window.EventSource = FakeES;
   window.fetch = (url, o) => {
     url = String(url);
-    if (url.startsWith('https://ntfy.sh')){
-      const path = url.slice('https://ntfy.sh'.length);
-      if (path === '/' || path === ''){ try { window.__alerts.push(JSON.parse(o.body)); } catch (e){} return Promise.resolve(new Response('{}', {status:200})); }
-      window.__relayPub(path.slice(1), String(o && o.body || ''));
-      return Promise.resolve(new Response('{}', {status:200}));
-    }
+    if (url.startsWith('https://ntfy.sh')){ try { window.__alerts.push(JSON.parse(o.body)); } catch (e){} return Promise.resolve(new Response('{}', {status:200})); }
     return realFetch(url, o);
   };
+  window.__hide = h => { Object.defineProperty(document, 'visibilityState', {configurable:true, get:() => h ? 'hidden' : 'visible'}); Object.defineProperty(document, 'hidden', {configurable:true, get:() => !!h}); document.dispatchEvent(new Event('visibilitychange')); };
 })();
-'''
-history = {}          # topic -> [(id, body, sender)]
-conn = {}             # page -> topic
-queue = []            # (page, msg)
-seq = [0]
-
-def on_connect(source, topic):
-    conn[source['page']] = topic
-    for mid, body, sender in history.get(topic, []):
-        if sender is not source['page']: queue.append((source['page'], {'id': mid, 'event': 'message', 'message': body, 'time': int(time.time())}))
-
-def on_pub(source, topic, body):
-    seq[0] += 1; mid = 'm%d' % seq[0]
-    history.setdefault(topic, []).append((mid, body, source['page']))
-    for pg, t in list(conn.items()):
-        if t == topic and pg is not source['page'] and not pg.is_closed():
-            queue.append((pg, {'id': mid, 'event': 'message', 'message': body, 'time': int(time.time())}))
+'''.replace('%RELAY%', '' if LIVE else "window.__RELAY = '%s';" % RELAY_BASE)
+pages = []
 
 def pump(rounds=40):
-    for _ in range(rounds):
-        time.sleep(0.05)
-        for pg in list(conn):
-            if not pg.is_closed(): pg.evaluate('0')        # let pages run their pending publishes
-        if not queue:
-            time.sleep(0.05)
-            if not queue: return
-        while queue:
-            pg, m = queue.pop(0)
-            if not pg.is_closed(): pg.evaluate('m => window.__es && window.__es.__deliver(m)', m)
+    # wait until nothing is waiting to send and nothing has moved for a while (longer live: real network)
+    need = 6 if LIVE else 4; stable = 0; last = None
+    for _ in range(rounds * 3):
+        time.sleep(0.1)
+        sig = [RELAY.seq]
+        for pg in pages:
+            if pg.is_closed(): continue
+            try: sig.append(pg.evaluate('() => { const F = window.__FD; return F ? [F.NET.pending, F.G ? F.G.moves.length : -1, F.S ? F.S.v : -1, F.G ? F.G.mySeat : null, F.G ? !!F.G.started : null] : null; }'))
+            except Exception: sig.append(None)
+        busy = any(isinstance(x, list) and x[0] for x in sig[1:])
+        stable = stable + 1 if (sig == last and not busy) else 0
+        last = sig
+        if stable >= need: return
 
 errors = []
 def phone(browser, name, url=None):
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
     ctx.add_init_script(INIT)
-    ctx.expose_binding('__relayConnect', on_connect)
-    ctx.expose_binding('__relayPub', on_pub)
     ctx.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('fonts.googleapis', 'fonts.gstatic', 'jsdelivr')) else r.continue_())
     pg = ctx.new_page()
     pg.on('pageerror', lambda e, n=name: errors.append(f'{n}: {e}'))
     pg.on('console', lambda m, n=name: errors.append(f'{n} console: {m.text}') if m.type == 'error' and 'net::' not in m.text and 'ggwave' not in m.text.lower() and 'status of 404' not in m.text else None)
-    pg.goto(url or BASE + '/new/index.html')
+    pg.goto(url or LIVE or BASE + '/new/index.html')
     pg.wait_for_function('window.__FD')
+    pages.append(pg)
     return pg
 
 def clear(pg):
@@ -153,24 +142,25 @@ with sync_playwright() as pw:
     except Exception: browser = pw.chromium.launch(channel='chrome', headless=not os.environ.get('HEADED'))   # use installed Chrome
 
     # ===== 1. saves from the live build open unchanged =====
-    pg = phone(browser, 'save', BASE + '/old/index.html')
-    pg.evaluate("() => document.querySelector('[data-act=local]').click()")
-    saved = pg.evaluate('''() => { const {G, P, E} = window.__FD; let s = P.replay(G); let r = 3;
-      for (let i = 0; i < 70 && s.phase !== 'over'; i++){ const L = E.legal(s).filter(a => a.type !== 'undo'); r = (r * 1103515245 + 12345) % 2147483648; const a = L[r % L.length]; const c = P.encode(s, a); s = E.apply(s, P.decode(s, c)); G.moves.push(c); }
-      localStorage.setItem('facet.games', JSON.stringify(window.__FD.games)); return {gid:G.gid, moves:G.moves.length, hash:P.stateHash(s)}; }''')
-    pg.goto(BASE + '/old/index.html'); pg.wait_for_function('window.__FD && window.__FD.S')
-    old = state(pg)
-    ok(old['hash'] == saved['hash'], f'old build reopens its own save ({old["hash"]} vs {saved["hash"]})')
-    pg.goto(BASE + '/new/index.html'); pg.wait_for_function('window.__FD && window.__FD.S')
-    new = state(pg)
-    ok(new['hash'] == saved['hash'] and new['moves'] == saved['moves'], f'new build opens the old save: moves {new["moves"]}/{saved["moves"]}, check {new["hash"]}/{saved["hash"]}')
-    ok(pg.query_selector('.shelf .card') is not None, 'old save renders the shelf')
-    for _ in range(12):
-        clear(pg)
-        if state(pg)['phase'] == 'over': break
-        act(pg, legal_move(pg))
-    ok(state(pg)['moves'] > saved['moves'], 'old save can keep playing in the new build')
-    pg.context.close()
+    if not LIVE:
+        pg = phone(browser, 'save', BASE + '/old/index.html')
+        pg.evaluate("() => document.querySelector('[data-act=local]').click()")
+        saved = pg.evaluate('''() => { const {G, P, E} = window.__FD; let s = P.replay(G); let r = 3;
+          for (let i = 0; i < 70 && s.phase !== 'over'; i++){ const L = E.legal(s).filter(a => a.type !== 'undo'); r = (r * 1103515245 + 12345) % 2147483648; const a = L[r % L.length]; const c = P.encode(s, a); s = E.apply(s, P.decode(s, c)); G.moves.push(c); }
+          localStorage.setItem('facet.games', JSON.stringify(window.__FD.games)); return {gid:G.gid, moves:G.moves.length, hash:P.stateHash(s)}; }''')
+        pg.goto(BASE + '/old/index.html'); pg.wait_for_function('window.__FD && window.__FD.S')
+        old = state(pg)
+        ok(old['hash'] == saved['hash'], f'old build reopens its own save ({old["hash"]} vs {saved["hash"]})')
+        pg.goto(BASE + '/new/index.html'); pg.wait_for_function('window.__FD && window.__FD.S')
+        new = state(pg)
+        ok(new['hash'] == saved['hash'] and new['moves'] == saved['moves'], f'new build opens the old save: moves {new["moves"]}/{saved["moves"]}, check {new["hash"]}/{saved["hash"]}')
+        ok(pg.query_selector('.shelf .card') is not None, 'old save renders the shelf')
+        for _ in range(12):
+            clear(pg)
+            if state(pg)['phase'] == 'over': break
+            act(pg, legal_move(pg))
+        ok(state(pg)['moves'] > saved['moves'], 'old save can keep playing in the new build')
+        pg.context.close()
 
     # ===== 2. duel online: two phones =====
     host = phone(browser, 'duelhost'); guest = phone(browser, 'duelguest')
@@ -185,38 +175,39 @@ with sync_playwright() as pw:
         mover = by_seat([host, guest], a['turn'])
         clear(mover); act(mover, legal_move(mover, undo=.08)); pump()
     same([host, guest], 'duel online')
-    host.context.close(); guest.context.close(); conn.clear()
+    host.context.close(); guest.context.close()
 
     # ===== 3. classic pass-and-play, 4 players to the end =====
-    pg = phone(browser, 'classiclocal')
-    pg.click('[data-act=kind][data-k=c]'); pg.click('[data-act=local]')
-    pg.click('[data-act=cn][data-n="4"]')
-    for i, n in enumerate(['Ann', 'Bo', 'Cy', 'Di']): pg.fill(f'#cname{i}', n)
-    pg.click('[data-act=cstart]'); clear(pg)
-    s0 = state(pg); ok(s0.get('n') == 4 and s0.get('kind') == 'c', f'4-player classic table starts ({s0})')
-    ok(pg.query_selector_all('.opps .vault') and len(pg.query_selector_all('.opps .vault')) == 3, 'three rival panels shown')
-    ok(len(pg.query_selector_all('.nobles .ntile')) == 5, 'five patrons for four players')
-    # a few turns through real taps: pick three bank colours, then Take
-    for _ in range(3):
-        clear(pg)
-        cols = pg.evaluate("() => window.__FD.EC.takes(window.__FD.S).find(c => c.length === 3)")
-        if not cols: break
-        v0 = state(pg)['v']
-        for c in cols: pg.click(f'#bk-{c}')
-        pg.click('.selbar [data-act=ctake]'); clear(pg)
-        ok(state(pg)['v'] == v0 + 1, 'taking three gems by tapping the bank works')
-    for i in range(400):
-        clear(pg)
-        s = state(pg)
-        if s['phase'] == 'over': break
-        act(pg, legal_move(pg, undo=.03))
-    s = state(pg); ok(s['phase'] == 'over', f'4-player game reaches the end ({s["moves"]} moves)')
-    pg.evaluate("() => { const b = document.querySelector('[data-act=showover]'); b && b.click(); }")
-    ok(pg.query_selector('table.score') is not None, 'final scores table shows')
-    ok(len(pg.query_selector_all('table.score tr')) == 5, 'score table lists all four players')
-    pg.evaluate("() => document.querySelector('[data-act=rematch]').click()")
-    s2 = state(pg); ok(s2.get('n') == 4 and s2['moves'] == 0, 'rematch starts a fresh 4-player table')
-    pg.context.close()
+    if not LIVE:
+        pg = phone(browser, 'classiclocal')
+        pg.click('[data-act=kind][data-k=c]'); pg.click('[data-act=local]')
+        pg.click('[data-act=cn][data-n="4"]')
+        for i, n in enumerate(['Ann', 'Bo', 'Cy', 'Di']): pg.fill(f'#cname{i}', n)
+        pg.click('[data-act=cstart]'); clear(pg)
+        s0 = state(pg); ok(s0.get('n') == 4 and s0.get('kind') == 'c', f'4-player classic table starts ({s0})')
+        ok(pg.query_selector_all('.opps .vault') and len(pg.query_selector_all('.opps .vault')) == 3, 'three rival panels shown')
+        ok(len(pg.query_selector_all('.nobles .ntile')) == 5, 'five patrons for four players')
+        # a few turns through real taps: pick three bank colours, then Take
+        for _ in range(3):
+            clear(pg)
+            cols = pg.evaluate("() => window.__FD.EC.takes(window.__FD.S).find(c => c.length === 3)")
+            if not cols: break
+            v0 = state(pg)['v']
+            for c in cols: pg.click(f'#bk-{c}')
+            pg.click('.selbar [data-act=ctake]'); clear(pg)
+            ok(state(pg)['v'] == v0 + 1, 'taking three gems by tapping the bank works')
+        for i in range(400):
+            clear(pg)
+            s = state(pg)
+            if s['phase'] == 'over': break
+            act(pg, legal_move(pg, undo=.03))
+        s = state(pg); ok(s['phase'] == 'over', f'4-player game reaches the end ({s["moves"]} moves)')
+        pg.evaluate("() => { const b = document.querySelector('[data-act=showover]'); b && b.click(); }")
+        ok(pg.query_selector('table.score') is not None, 'final scores table shows')
+        ok(len(pg.query_selector_all('table.score tr')) == 5, 'score table lists all four players')
+        pg.evaluate("() => document.querySelector('[data-act=rematch]').click()")
+        s2 = state(pg); ok(s2.get('n') == 4 and s2['moves'] == 0, 'rematch starts a fresh 4-player table')
+        pg.context.close()
 
     # ===== 4. classic online: 3 phones, same-name guests, late joiner, alert link, one-phone mode =====
     host = phone(browser, 'host'); g1 = phone(browser, 'sam1'); g2 = phone(browser, 'sam2')
@@ -255,7 +246,7 @@ with sync_playwright() as pw:
     lk = state(link)
     ok(lk.get('seat') == 'C', f'alert link opens as seat C ({lk})')
     same(phones + [late, link], 'alert-link copy caught up')
-    seatC.context.close(); conn.pop(seatC, None)
+    seatC.context.close()
     phones = [p for p in phones if p is not seatC] + [link]
     for i in range(12):
         a = state(host)
@@ -278,6 +269,70 @@ with sync_playwright() as pw:
     # page text never shows another game's name for the mode
     ok('Splendor' not in host.content(), 'no third-party game name in the page')
     for p in phones + [late]: p.context.close()
+
+    # ===== 5. turn alerts: none while the other phone has the game on screen, one once it's hidden =====
+    def actor(pg): return pg.evaluate("() => { const {S, G, E, EC} = window.__FD; return (G.kind === 'c' ? EC : E).actor(S); }")
+    def duel_pair(hn, gn, guest_alerts=False):
+        h = phone(browser, hn); g = phone(browser, gn)
+        if guest_alerts:
+            g.evaluate("() => { const p = JSON.parse(localStorage.getItem('facet.prefs') || '{}'); p.alerts = true; localStorage.setItem('facet.prefs', JSON.stringify(p)); }")
+            g.reload(); g.wait_for_function('window.__FD')
+        h.fill('#myname', 'Ana'); h.click('[data-act=kind][data-k=d]'); h.click('[data-act=hostnet]'); clear(h)
+        code = h.evaluate('window.__FD.G.gid')
+        g.fill('#myname', 'Ben'); g.click('[data-act=joinnet]'); g.fill('#jcode', code); g.click('[data-act=joingo]')
+        pump(); time.sleep(0.6); pump()
+        return h, g
+    def play_while(pages2, seat, limit=30):
+        for _ in range(limit):
+            if state(pages2[0])['phase'] == 'over' or actor(pages2[0]) != seat: return
+            mover = by_seat(pages2, seat); clear(mover); act(mover, legal_move(mover)); pump()
+    host, guest = duel_pair('alhost', 'alguest', guest_alerts=True)
+    ok(state(guest).get('seat') == 'B', 'alerts: guest takes seat B')
+    ok(host.evaluate('() => !!(window.__FD.G.alert || {}).B'), 'alerts: host learned the guest alert topic')
+    try: host.wait_for_function('() => window.__FD.NET.here("B")', timeout=20000); here = True
+    except Exception: here = False
+    ok(here, 'alerts: host sees the guest looking at the game')
+    play_while([host, guest], 'B')
+    host.evaluate('() => { window.__alerts = []; }')
+    play_while([host, guest], 'A'); time.sleep(1)
+    ok(actor(host) == 'B' and host.evaluate('() => window.__alerts.length') == 0, 'alerts: no push while the other phone is looking (%s)' % host.evaluate('() => JSON.stringify(window.__alerts)'))
+    play_while([host, guest], 'B')
+    guest.evaluate('() => window.__hide(true)')
+    try: host.wait_for_function('() => !window.__FD.NET.here("B")', timeout=10000); gone = True
+    except Exception: gone = False
+    ok(gone, 'alerts: a hidden phone counts as away')
+    host.evaluate('() => { window.__alerts = []; }')
+    play_while([host, guest], 'A')
+    try: host.wait_for_function('() => window.__alerts.length > 0', timeout=10000)
+    except Exception: pass
+    al = host.evaluate('() => window.__alerts')
+    ok(len(al) == 1 and al[0].get('topic', '').startswith('fda-') and al[0].get('title') == 'Your turn in Facet Duel' and 's=B' in al[0].get('click', ''), f'alerts: one push once the other phone is away ({al})')
+    same([host, guest], 'alerts game')
+    host.context.close(); guest.context.close()
+
+    # ===== 6. relay: dropped connections come back; a relay that forgot the game is refilled =====
+    if not LIVE:
+        host, guest = duel_pair('rhost', 'rguest')
+        for i in range(6):
+            a = actor(host); mover = by_seat([host, guest], a); clear(mover); act(mover, legal_move(mover)); pump()
+        same([host, guest], 'relay: first moves')
+        topic = host.evaluate('window.__FD.NET.topicOf(window.__FD.G.gid)')
+        ok(topic.startswith('facet-' + host.evaluate('window.__FD.G.gid') + '-'), f'relay: topic shape ({topic})')
+        ok(len(RELAY.sockets(topic)) == 2, f'relay: both phones hold a socket ({len(RELAY.sockets(topic))})')
+        RELAY.drop(topic); time.sleep(0.5)
+        t0 = time.time()
+        while time.time() - t0 < 15 and not (len(RELAY.sockets(topic)) == 2 and all(p.evaluate('window.__FD.NET.status') == 'online' for p in (host, guest))): time.sleep(0.2)
+        ok(len(RELAY.sockets(topic)) == 2, 'relay: both reconnect after a dropped connection')
+        for i in range(6):
+            a = actor(host); mover = by_seat([host, guest], a); clear(mover); act(mover, legal_move(mover)); pump()
+        same([host, guest], 'relay: moves flow after reconnecting')
+        RELAY.clear(); n0 = state(host)['moves']
+        guest.reload(); guest.wait_for_function('window.__FD && window.__FD.S'); time.sleep(0.5); pump(); clear(guest)
+        for i in range(4):
+            a = actor(host); mover = by_seat([host, guest], a); clear(mover); act(mover, legal_move(mover)); pump()
+        st = same([host, guest], 'relay: after the relay forgot the game and a phone reopened')
+        ok(st.get('moves', 0) > n0, 'relay: play continued')
+        host.context.close(); guest.context.close()
 
     browser.close()
 

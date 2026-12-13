@@ -20,14 +20,17 @@ Two games in one app, both with original names, cards and art (never use the nam
   patron visit per turn (choose if several). Reaching 15 finishes the round; most points wins, fewest cards breaks ties.
 
 Duel details: win at 20 points,
-10 crowns, or 10 points in one colour. Play modes: one phone (pass and play), two phones online through the ntfy.sh
-relay, two phones by sound (ggwave chirps, ultrasonic by default). Modes can be switched mid-game. Extras: tutorial,
+10 crowns, or 10 points in one colour. Play modes: one phone (pass and play), two phones online through the game relay
+(a Cloudflare Worker, `Games/relay/`; ntfy.sh before 2026-12-12), two phones by sound (ggwave chirps, ultrasonic by default). Modes can be switched mid-game. Extras: tutorial,
 coach, one-time tips, rules and icon guide, tap-to-explain, between-turn recap, turn flash, synced take-back, saved
 games, rematch, offline PWA, and ntfy push alerts when it's your turn.
 
 ## Status
 
 Everything the brief and follow-up requests asked for is built, published and passing tests. No known open bugs.
+
+2026-12-12 (build 20261212-1656-603d2019): moves go through the game relay instead of ntfy.sh (no daily limit;
+turn alerts skipped while the other player has the game on screen). See Relay and Limits below.
 
 2026-12-12 batch (branch `classic-table`, merged to `main`):
 - Classic table mode: CLASSIC section (`EC` engine), lobby for several phones, pass-and-play for 2-4, alert links
@@ -60,10 +63,10 @@ Last feature batch (Dec 1):
 | `test/engine.test.js` | Duel rules engine, encode/decode fuzz, checksums (about 4.3 million checks). |
 | `test/classic.test.js` | Classic rules: card set, setup per player count, 600 random games with conservation invariants, end-of-round and tie-breaks, rule edges, take-back, protocol round trips, L/Q/P/G parsing, balance stats (about 10.8 million checks). |
 | `test/run_jsc.py` | Runs the two engine suites under macOS's built-in JavaScriptCore (`jsc`), no Node needed: `python3 test/run_jsc.py [files]`. |
-| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner watches, alert link for seat C, one-phone mode). Fake relay in-process (EventSource and fetch stubs). Falls back to installed Chrome if Playwright's Chromium is missing. |
-| `test/ui.test.js` | Playwright, 390x844, two contexts = two phones, against a mock ntfy. Five sections, listed below. |
+| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner watches, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery. `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. |
+| `test/ui.test.js` | Playwright, 390x844, two contexts = two phones, against a mock ntfy. Five sections, listed below. **Stale since the relay switch (2026-12-12):** its mock is ntfy (SSE); it needs `window.__RELAY` and a WebSocket mock like `test/mock_relay.py` before it can pass again. |
 | `test/sound.test.js` | Two phones by sound, using real ggwave WAV files as fake microphones. |
-| `test/harness.js` | Static server + mock ntfy (topic POST + SSE, root JSON POST recorded as `srv.alerts`, `srv.clearRelay()`), `newPhone()` (supports `persistentDir`), console-error watcher. |
+| `test/harness.js` | Static server + mock ntfy (topic POST + SSE, root JSON POST recorded as `srv.alerts`, `srv.clearRelay()`), `newPhone()` (supports `persistentDir`), console-error watcher. Stale since the relay switch, see above. |
 
 Version string format: `YYYYMMDD-HHMM-<first 8 of sha256(src)>`. The deployed build at handoff is
 `20261201-1838-caad0be9`; `README.md` ends with the build line.
@@ -109,12 +112,18 @@ Test gotchas:
   `x/y/z` (reserve from deck), `b`+slot or `r/s/t` (buy reserved), `d`+colour, `k`+patron, `n` pass, `u` take-back.
 - **Game record:** classic games add `kind:'c'`, `n`, `started`, `roster {seat:{t,n,open?}}`, `tag`, `me`. Duel
   games have no `kind`. `P.fresh(G)` / `P.engOf(G)` pick the engine.
-- **Relay:** ntfy topic `facet-<gid>-<shortHash(gid)>`. Send = POST text, several lines per POST, outbox with retry.
-  Receive = EventSource `.../sse?since=all`, dedupe by id, skip own echoes. Relay keeps about 12 h; roughly 250
-  messages a day per IP.
-- **Alerts:** the phone that makes the move POSTs JSON to `https://ntfy.sh/` with `{topic, title, message, tags,
-  priority, click}` (one retry), only when its move hands the turn to the other seat (and at game over), not in
-  one-phone mode. Each phone's alert topic lives in its prefs (`alertKey`) and is shared through `A`.
+- **Relay:** the game relay, https://game-relay.jeremyeichhorn.workers.dev (`Games/relay/worker.js`, a Cloudflare
+  Worker + one Durable Object per game, same account as Foxglove; replaced ntfy.sh on 2026-12-12 because ntfy's free
+  tier allows 250 messages a day per network). Topic `facet-<gid>-<shortHash(gid)>` (the relay only accepts the five
+  games' topic shapes). Send = POST text to `/<topic>`, several lines per POST, outbox with backoff (4xx other than
+  408/429 dropped). Receive = WebSocket `/<topic>/ws?since=all` (then `since=<last id>` on reconnect, with backoff;
+  reconnects on becoming visible or online), frames `{id, time, message}` as ntfy's, dedupe by `gid:id`, skip own
+  echoes. Keeps a game's messages 30 days after its last one, no daily limit. `window.__RELAY` overrides the address
+  (tests). Presence: each phone sends `h<seat>` every 15 s while visible and `g<seat>` when hidden; `NET.here(seat)`
+  is true for 35 s after the last `h`.
+- **Alerts:** still ntfy.sh. The phone that makes the move POSTs JSON to `https://ntfy.sh/` (`NET.alert`) with
+  `{topic, title, message, tags, priority, click}` (one retry), only when its move hands the turn to the other seat
+  (and at game over), not in one-phone mode, and not to a seat whose phone is looking at the game (`NET.here`). Each phone's alert topic lives in its prefs (`alertKey`) and is shared through `A`.
 - **Catch-up:** opening an online game sends `R`. The other phone answers requests under 2 minutes old (event time)
   with hello + moves from that index + `X` if one-phone + `A`. If the requester is ahead, it sends its own `R`
   (at most once per 30 s). `ui.quietUntil` (about 5 s, extended while messages arrive) makes `syncCurrent` apply
@@ -144,12 +153,16 @@ Otherwise publish through GitHub's web upload page in Claude's built-in browser,
    `index.html` = the source plus the build-stamp line, so the same ops apply to both.
 5. Check the deploy: fetch `https://jeremyeic.github.io/facet-duel/?v=<sha>` and look for the new build string.
 
-The workspace shell usually can't reach ntfy.sh or github.io, so live checks happen in the built-in browser too.
+Live check after a deploy: `LIVE=https://jeremyeic.github.io/facet-duel/ <venv>/bin/python test/e2e.py` (Playwright
+from the shell reached github.io and the relay on 2026-12-12).
 
 ## Limits worth knowing
 
-- Relay retention about 12 h; after that, recovery needs the other phone to have the game open (or Resend everything).
-- Anonymous ntfy limit, roughly 250 messages a day per IP, shared by moves and alerts.
+- The relay keeps a game 30 days after its last move; after that, recovery needs the other phone to have the game open
+  (or Resend everything). Only pages from jeremyeic.github.io and localhost may use it (`RELAY.origins` in worker.js).
+- Turn alerts still use ntfy.sh's anonymous limit (about 250 a day per network), but only alerts count now, and none
+  are sent to a player who has the game on screen.
+- Phones on a build from before 2026-12-12 (ntfy) and after (relay) can't see each other: reload both once.
 - Alerts sent before Dec 1 carry the old plain link.
 - Not tested on real hardware by Claude: sound between two physical phones, tapping a real ntfy notification on iPhone.
 - Classic table by sound uses the same paths as the duel (lobby lines are chirped) but has only been checked in code,
@@ -157,7 +170,8 @@ The workspace shell usually can't reach ntfy.sh or github.io, so live checks hap
 - Two same-name guests asking for a seat in the same instant pick their tag before seeing each other, so they clash
   1 time in 36 (both would think they hold one seat). Joining one after the other is always fine.
 - The Node suites (`ui.test.js`, `sound.test.js`) were not re-run in the 2026-12-12 session (no Node on that Mac);
-  `test/e2e.py` covers the duel paths they check most.
+  `test/e2e.py` covers the duel paths they check most. Since the relay switch their harness mocks the old ntfy relay,
+  so they need a relay mock (window.__RELAY + WebSocket) before they can pass.
 
 ## Loose ends
 

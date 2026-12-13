@@ -14,12 +14,15 @@ host opens a lobby, up to three more phones join with the code, and the host sta
 ## Ways to play
 - **One phone:** pass and play.
 - **Two phones online:** one phone taps *Host online* and shares the 5-character code; the other taps *Join online*.
-  Moves travel through the public [ntfy.sh](https://ntfy.sh) relay. No accounts.
+  Moves travel through the game relay, a small Cloudflare Worker (`relay/` in the Games folder). No accounts.
 - **Two phones by sound:** *Host by sound* / *Join by sound*. Moves are sent as short chirps from speaker to
   microphone using [ggwave](https://github.com/ggerganov/ggwave). No internet needed. Ultrasonic by default (near-silent); audible modes if ultrasonic misses.
   When sound is on, a small button in the top bar re-chirps the last move.
 - **Game check:** the Connection menu shows a 4-letter code for the current game state. Both phones should match.
 - The screen flashes when it becomes your turn in a two-phone game (Menu to turn off).
+- **Turn alerts:** Menu → Push alerts (or *Turn alerts* on the home screen). Subscribe to the shown topic in the free
+  [ntfy app](https://ntfy.sh); the other phone pushes a notification when it hands you the turn (not when you already
+  have the game open in front of you). Tapping it reopens that game in your browser.
 - Switch modes anytime from the menu: turn internet or sound on/off, switch to one phone (the other phone watches
   live), switch back, or upgrade a pass-and-play game to two phones.
 - Take back: the undo button rewinds to the start of the current (or previous) turn, on both phones.
@@ -29,8 +32,9 @@ Both phones build the same game from a seed derived from the game code, then rep
 Each move message (at most 16 characters) carries the game code, the move number and a checksum of the
 resulting state, so a phone that falls out of step shows a warning and can ask for a resend.
 
-The relay keeps messages for about 12 hours and allows roughly 250 messages per day per phone. After a long
-break, tap *Resend everything* in the Connection menu.
+The relay (https://game-relay.jeremyeichhorn.workers.dev) keeps a game's moves for 30 days after its last one, with no
+daily limit. Turn alerts still go through ntfy.sh, which allows about 250 a day per network. If the phones ever
+disagree, tap *Resend everything* in the Connection menu.
 
 ## Development
 Everything lives in one file, `src/facet.src.html`, split into marked sections: ENGINE (duel rules), CLASSIC
@@ -40,4 +44,4 @@ files (index.html, sw.js, manifest, icons, README) next to it.
 Tests: `python3 test/run_jsc.py` (rules and protocol, runs on macOS without Node), `python test/e2e.py` (browser
 end-to-end with Playwright), and the Node suites in `test/` (`npm test`).
 
-Build: 20261212-1603-a099f49e
+Build: 20261212-1656-603d2019

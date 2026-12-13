@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Facet Duel">
-<meta name="build" content="20261212-1603-a099f49e">
+<meta name="build" content="20261212-1656-603d2019">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1028,33 +1028,59 @@ return {encode, decode, replay, fresh, engOf, isClassic, check, shortHash, state
 })();
 /*@@PROTO-END@@*/
 /*@@NET-BEGIN@@*/
-// ===== TRANSPORTS: internet relay (ntfy.sh) and sound (ggwave) =====
+// ===== TRANSPORTS: internet relay (the game relay, a small Cloudflare Worker) and sound (ggwave) =====
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Moves go to the game relay (Games/relay/worker.js): POST to send, a WebSocket to receive, the same message shape as
+// ntfy. It keeps a game's messages for 30 days after its last one and has no daily limit. Turn alerts still go through
+// ntfy.sh (NET.alert); pushTurn skips one when NET.here(seat) says that player is looking at the game.
 const NET = (() => {
-  const BASE = 'https://ntfy.sh';
+  const BASE = (typeof self !== 'undefined' && self.__RELAY) || 'https://game-relay.jeremyeichhorn.workers.dev';
+  const WSBASE = BASE.replace(/^http/, 'ws');
   const topicOf = gid => 'facet-' + gid + '-' + P.shortHash(gid);
-  let es = null, esGid = null, status = 'off', seen = new Set(), sent = new Set(), outbox = [], flushing = false, lastErr = '';
+  const BEAT_MS = 15000, HERE_MS = 35000;
+  let ws = null, wsGid = null, status = 'off', seen = new Set(), sent = new Set(), outbox = [], flushing = false, lastErr = '';
+  let lastId = 0, tries = 0, timer = 0, beat = 0, here = {}, me = () => '';
   let onText = () => {}, onStatus = () => {};
   const emit = () => onStatus();
+  const shown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  const say = t => { if (ws && ws.readyState === 1) try { ws.send(t); } catch (_) {} };
+  const hello = () => say((shown() ? 'h' : 'g') + (me() || ''));
   function connect(gid){
-    if (es && esGid === gid) return;
-    disconnect(); esGid = gid; status = 'connecting'; emit();
-    try { es = new EventSource(BASE + '/' + topicOf(gid) + '/sse?since=all'); }
-    catch (e) { status = 'error'; lastErr = e.message; emit(); return; }
-    es.onopen = () => { status = 'online'; emit(); flush(); };
-    es.onerror = () => { status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); };
-    es.onmessage = ev => {
-      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }
-      if ((d.event && d.event !== 'message') || typeof d.message !== 'string') return;
-      if (d.id) { if (seen.has(d.id)) return; seen.add(d.id); }
+    if (wsGid === gid && (ws || timer)) return;
+    disconnect(); wsGid = gid; lastId = 0; tries = 0; open();
+  }
+  function open(){
+    clearTimeout(timer); timer = 0;
+    if (!wsGid || ws) return;
+    status = 'connecting'; emit();
+    let s;
+    try { s = new WebSocket(WSBASE + '/' + topicOf(wsGid) + '/ws?since=' + (lastId || 'all')); }
+    catch (e) { lastErr = e.message || String(e); later(); return; }
+    ws = s;
+    s.onopen = () => { if (ws !== s) return; tries = 0; status = 'online'; lastErr = ''; emit(); hello(); flush(); };
+    s.onmessage = ev => {
+      if (ws !== s) return;
+      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }      // 'pong'
+      if (d.p) { if (d.s) { if (d.p === 'h') here[d.s] = Date.now(); else delete here[d.s]; } return; }
+      if (typeof d.message !== 'string') return;
+      if (d.id) { if (d.id > lastId) lastId = d.id; const k = wsGid + ':' + d.id; if (seen.has(k)) return; seen.add(k); }
       if (sent.has(d.message)) return;              // our own echo
-      if (status !== 'online') { status = 'online'; emit(); }
       d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
     };
+    s.onclose = () => { if (ws !== s) return; ws = null; here = {}; if (!wsGid) return; status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); later(); };
+    s.onerror = () => {};                             // onclose follows
   }
-  function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; seen = new Set(); emit(); }
+  // reconnect with backoff (1 s, 2 s, 4 s ... 30 s), but not while hidden or offline: showing the page or coming back
+  // online reconnects at once, and since=<last id> fetches only what was missed
+  function later(){
+    clearTimeout(timer); timer = 0;
+    if (!wsGid || ws || !shown() || navigator.onLine === false) return;
+    timer = setTimeout(open, Math.min(30000, 1000 * 2 ** tries++));
+  }
+  function disconnect(){ clearTimeout(timer); timer = 0; const s = ws; ws = null; here = {}; if (s) { try { s.close(); } catch (_) {} } wsGid = null; status = 'off'; emit(); }
   // Batch lines into as few POSTs as possible (each up to ~3500 chars)
   function publish(gid, lines){
+    hello();
     let cur = [], len = 0;
     const push = () => { if (cur.length) outbox.push({gid, body: cur.join('\n')}); cur = []; len = 0; };
     for (const l of lines) { if (len + l.length + 1 > 3500) push(); cur.push(l); len += l.length + 1; }
@@ -1062,30 +1088,41 @@ const NET = (() => {
   }
   async function flush(){
     if (flushing) return; flushing = true;
+    let wait = 5000;
     while (outbox.length) {
       const o = outbox[0]; sent.add(o.body);
       try {
         const r = await fetch(BASE + '/' + topicOf(o.gid), {method: 'POST', body: o.body});
-        if (!r.ok) throw new Error('relay said ' + r.status);
-        outbox.shift(); lastErr = '';
+        if (r.ok) { outbox.shift(); lastErr = ''; wait = 5000; continue; }
+        // refused for good (not a game topic, too long): drop it rather than retry forever
+        if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) { outbox.shift(); lastErr = 'relay refused a message (' + r.status + ')'; emit(); continue; }
+        throw new Error('relay said ' + r.status);
       } catch (e) {
         lastErr = e.message || String(e); emit();
-        await sleep(5000);
+        await sleep(wait); wait = Math.min(60000, wait * 2);
         if (navigator.onLine === false) break;
       }
     }
     flushing = false; emit();
   }
-  // Push alert to a player's personal topic (they subscribe to it in the ntfy app). Best effort, retried once.
+  // Push alert to a player's personal topic on ntfy.sh (they subscribe to it in the ntfy app). Best effort, retried once.
+  const ALERT_BASE = 'https://ntfy.sh';
   async function alert(key, o){
     const body = JSON.stringify(Object.assign({topic:'fda-' + key}, o));
-    for (let k = 0; k < 2; k++){ try { const r = await fetch(BASE + '/', {method:'POST', body}); if (r.ok) return true; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
+    for (let k = 0; k < 2; k++){ try { const r = await fetch(ALERT_BASE + '/', {method:'POST', body}); if (r.ok) return true; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
     return false;
   }
-  addEventListener('online', () => flush());
-  return { connect, disconnect, publish, topicOf, alert,
-    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; },
-    get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return esGid; } };
+  addEventListener('online', () => { flush(); tries = 0; later(); });
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    hello();
+    if (shown()) { tries = 0; if (!ws) later(); }
+  });
+  beat = setInterval(() => { if (ws && ws.readyState === 1) say(shown() ? 'h' + (me() || '') : 'ping'); }, BEAT_MS);
+  // is that seat's phone looking at this game right now? (when unsure: no, so the alert goes)
+  const isHere = seat => !!(seat && ws && here[seat] && Date.now() - here[seat] < HERE_MS);
+  return { connect, disconnect, publish, topicOf, alert, here: isHere, BASE,
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set me(f){ me = f || (() => ''); },
+    get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return wsGid; } };
 })();
 
 // Sound transport: speaker -> mic chirps. Adapted from Chirp Tac Toe.
@@ -1813,7 +1850,7 @@ function linkSheet(){
    <p class="diag" id="diag">${esc(SND.diag(' · move #' + G.moves.length))}</p></details>` : ''}
    <div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${(CL() ? EC.SEATS.filter(w => (G.names || {})[w] && w !== G.mySeat) : [E.opp(G.mySeat || 'A')]).map(w => `${esc((G.names || {})[w] || w)}: ${(G.alert || {})[w] ? 'on' : 'off'}`).join(' · ')}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>
    <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
-   <p class="sub">After a long break (the relay keeps moves ~12 hours), tap Resend everything on either phone.</p>`;
+   <p class="sub">If the phones ever disagree, or after a very long break (the relay keeps a game for 30 days after its last move), tap Resend everything on either phone.</p>`;
 }
 function netLine(){ if (!G || !G.net.internet) return 'Off'; const st = NET.status; return (st === 'online' ? 'Connected to the relay' : st === 'connecting' ? 'Connecting…' : st === 'off' ? 'Off' : 'Reconnecting…') + (NET.pending ? ` · ${NET.pending} waiting to send` : '') + (NET.lastErr ? ' · ' + NET.lastErr : ''); }
 function listenSheet(){
@@ -2303,10 +2340,10 @@ function cRunFx(prev){
 function cPushTurn(P0, N, base){
   const al = G.alert || {}, code = G.gid;
   if (N.phase === 'over' && P0.phase !== 'over'){ const w = N.winner;
-    N.seats.filter(x => x !== G.mySeat && al[x]).forEach(x => { const won = w.who.includes(x);
+    N.seats.filter(x => x !== G.mySeat && al[x] && !NET.here(x)).forEach(x => { const won = w.who.includes(x);
       NET.alert(al[x], {title:won ? 'You won the classic table!' : w.who.map(y => S.names[y]).join(' & ') + ' won Facet Classic', message:N.seats.map(y => S.names[y] + ' ' + EC.points(N.P[y])).join(', ') + ' points. Open the game for a rematch. (code ' + code + ')', tags:[won ? 'trophy' : 'gem'], click:gameURL(G, x), priority:4}); });
     return; }
-  const nx = EC.actor(N); if (!nx || nx === G.mySeat || EC.actor(P0) === nx || !al[nx]) return;
+  const nx = EC.actor(N); if (!nx || nx === G.mySeat || EC.actor(P0) === nx || !al[nx] || NET.here(nx)) return;   // not when they're looking
   const from = base && base.id === N.id ? base.v : P0.v - 1;
   const lines = N.log.filter(l => l.v > from && l.w === G.mySeat).map(l => l.t).slice(-3);
   NET.alert(al[nx], {title:'Your turn in Facet Classic', message:(lines.length ? S.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Points: ' + N.seats.map(y => (y === nx ? 'you' : S.names[y]) + ' ' + EC.points(N.P[y])).join(', ') + '. (code ' + code + ')', tags:['gem'], click:gameURL(G, nx), priority:4});
@@ -2490,6 +2527,7 @@ function pushTurn(P0, N, base){
   if (!isNet() || G.oneSeat || !G.mySeat) return;
   if (CL()) return cPushTurn(P0, N, base);
   const o = E.opp(G.mySeat), key = (G.alert || {})[o]; if (!key) return;
+  if (NET.here(o)) return;                          // they're looking at the game right now: no push needed
   const me = nm(G.mySeat).replace(/&[^;]+;/g, ''), code = G.gid;
   if (N.phase === 'over' && P0.phase !== 'over'){
     const w = N.winner, won = w.who === o;
@@ -2817,6 +2855,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ui.sheet
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.card[data-act]')){ ev.preventDefault(); ev.target.click(); }
   if (ev.key === 'Enter' && ev.target.id === 'jcode'){ ev.preventDefault(); const b = document.querySelector('[data-act=joingo]'); if (b) b.click(); } });
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
 window.__FD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, get ui(){ return ui; }, onText, NET, SND, P, E, EC, act:a => act(a), suggestions:w => CL() ? cSuggestions(w) : suggestions(w) };
 function fromLink(){
   try {
