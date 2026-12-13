@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Facet Duel">
-<meta name="build" content="20261212-1551-e922dd21">
+<meta name="build" content="20261212-1600-2eab280e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -279,6 +279,18 @@ input[type=range]{width:100%;accent-color:#6a3d00;min-height:36px}
 .btok.z{opacity:.35}
 .btok:active{transform:scale(.94)}
 .kindseg{grid-template-columns:1fr 1fr;margin-bottom:4px}
+/* card piles in a vault (both modes) */
+.pile{align-self:end;position:relative;min-height:40px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;
+ background:var(--c);color:var(--ct);box-shadow:var(--stk),0 2px 4px rgba(0,0,0,.4),inset 0 -3px 0 rgba(0,0,0,.15),inset 0 0 0 1px rgba(255,255,255,.35)}
+.pile::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.25) 50%,transparent 60%);pointer-events:none}
+.pile b{font-size:16px;font-weight:800}.pile small{font-size:11px;font-weight:700;opacity:.9}
+.pile.z{background:none;box-shadow:inset 0 0 0 1.5px rgba(217,180,106,.3);color:var(--dim)}.pile.z b{font-weight:600;font-size:14px}
+.pile.hot{box-shadow:var(--stk),0 0 0 2px var(--terra),0 0 12px rgba(224,86,106,.7)}
+.pile.gold{background:linear-gradient(160deg,#f6e2ab,#c7963a)}
+.pile.sm{min-height:26px}.pile.sm b{font-size:14px}
+.pile.big{min-height:52px}.pile.big b{font-size:18px}
+.pile.z::after{display:none}
+.vgrid .lab small,.ogrid .lab small{font-size:10px;opacity:.8}
 .kindseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 4px;font-family:Marcellus,serif;font-weight:400;font-size:17px}
 .kindseg button small{font:600 12px "Source Sans 3";opacity:.8}
 .kindtag{font:800 10px "Source Sans 3";text-transform:uppercase;letter-spacing:.06em;background:#6a3d00;color:var(--brass2);border-radius:5px;padding:1px 5px;vertical-align:2px}
@@ -1310,6 +1322,13 @@ function deckHTML(l, n, o = {}){
   const tag = o.act ? 'button' : 'span';
   return `<${tag} class="deck lv${l} ${n ? '' : 'empty'} ${o.cls || ''}" ${o.act ? `id="deck-${l}" data-act="${o.act}" data-l="${l}"` : ''} style="--L:${L};--stack:${st};${o.style || ''}" aria-label="Level ${l} deck, ${n} card${n === 1 ? '' : 's'}"><span class="dback"><span class="dnum">${'I'.repeat(l)}</span><span class="dcount">${n || 'empty'}</span></span></${tag}>`;
 }
+// The cards a player owns in one colour, drawn as a pile: the top card shows the bonus, each card under it peeks out
+// above as a coloured edge, so the pile grows with every purchase.
+function pileHTML(who, c, n, label, sub, o = {}){
+  const L = Math.max(0, Math.min(8, n - 1)), step = o.step || 3;
+  const stk = Array.from({length:L}, (_, i) => `0 ${-(i * step + 1)}px 0 #f6ead0,0 ${-(i + 1) * step}px 0 var(--c)`).join(',') || '0 0 0 transparent';
+  return `<button class="pile ${n ? '' : 'z'} ${o.cls || ''}" id="bn-${who}-${c}" style="${o.style != null ? o.style : cvar(c)};--stk:${stk};margin-top:${L * step}px" data-act="vault" data-who="${who}" aria-label="${o.aria || ''}">${n ? `<b>${label}</b>${sub ? `<small>${sub}</small>` : ''}` : '<b>0</b>'}</button>`;
+}
 const deckIcon = (l, n) => `<span style="--cw:58px;display:block;flex:none">${deckHTML(l, n)}</span>`;
 // ---------- perspective ----------
 const actorNow = () => S ? P.engOf(G).actor(S) : null;
@@ -1416,7 +1435,7 @@ function render(prev){
   const top = `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
     <h1>Facet Duel<small>${S.phase === 'over' ? 'Game over' : 'Turn ' + S.turnNo} · ${modeLabel()}</small></h1>
     ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="trim"></div>`;
-  app.innerHTML = top + bannersHTML() + vaultHTML(os, false) + courtHTML() + coachHTML() + shelfHTML() + trayHTML() + vaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
+  app.innerHTML = top + bannersHTML() + vaultHTML(os, false) + courtHTML() + coachHTML() + trayHTML() + shelfHTML() + vaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
   renderLayer();
   runFx(prev);
 }
@@ -1449,8 +1468,10 @@ function vaultHTML(who, isMe){
   const p = S.P[who], b = E.bonus(p), cp = E.colorPts(p), pts = E.points(p), cr = E.crowns(p), bc = E.bestColor(p), act = actorNow() === who, tot = E.tokTotal(p);
   const cols = TOKS.map(t => `<div class="gh">${gem(t)}</div>`).join('');
   const toks = TOKS.map(t => `<button class="tkc ${p.tok[t] ? '' : 'z'}" id="tk-${who}-${t}" data-act="tokinfo" data-t="${t}" data-who="${who}" aria-label="${tn(t)} tokens: ${p.tok[t]}">${p.tok[t]}</button>`).join('');
-  const bons = COLORS.map(c => `<button class="bnc ${b[c] ? '' : 'z'}" id="bn-${who}-${c}" style="${cvar(c)}" data-act="vault" data-who="${who}" aria-label="${tn(c)} bonus ${b[c]}">${b[c] ? '+' + b[c] : '0'}</button>`).join('') + '<span></span><span></span>';
-  const cpts = COLORS.map(c => `<span class="cpt ${cp[c] >= 7 ? 'hot' : ''}">${cp[c] ? cp[c] + '★' : ''}</span>`).join('') + '<span></span><span></span>';
+  const piles = COLORS.map(c => { const n = p.cards.filter(x => x.c === c).length;
+      return pileHTML(who, c, n, '+' + b[c], cp[c] ? cp[c] + '★' : '', {cls:(cp[c] >= 7 ? 'hot ' : '') + (isMe ? 'big' : ''), step:isMe ? 4 : 3, aria:`${tn(c)}: ${n} card${n === 1 ? '' : 's'}, bonus ${b[c]}, ${cp[c]} points`}); }).join('');
+  const plain = p.cards.filter(x => !x.c), pp = plain.reduce((s, x) => s + CARDS[x.id].p, 0);
+  const other = plain.length ? pileHTML(who, 'x', plain.length, pp + '★', 'no colour', {cls:'gold ' + (isMe ? 'big' : ''), step:isMe ? 4 : 3, style:'--c:#d9b46a;--ct:#3a2600;grid-column:span 2', aria:`${plain.length} cards without a colour, ${pp} points`}) : '<span></span><span></span>';
   const secret = seesSecrets(who);
   const res = p.res.map((id, k) => { const hidden = p.hid.includes(id) && !secret, C = CARDS[id];
     const can = isMe && canAct() && S.phase === 'turn' && E.quote(S, who, id).ok && !E.mustRefill(S);
@@ -1461,7 +1482,7 @@ function vaultHTML(who, isMe){
     <button class="goal ${pts >= 15 ? 'hot' : ''}" id="pts-${who}" data-act="goals" aria-label="Points">${ic('star')}${pts}<small>/20</small></button>
     <button class="goal ${cr >= 7 ? 'hot' : ''}" data-act="goals" aria-label="Crowns">${ic('crown')}${cr}<small>/10</small></button>
     <button class="goal ${bc.n >= 7 ? 'hot' : ''}" data-act="goals" aria-label="Best colour">${gem(bc.c)}${bc.n}<small>/10</small></button></div>
-   <div class="vgrid"><span class="lab"></span>${cols}<span class="lab">Tokens<br><b class="tot ${tot > 10 ? 'full' : ''}">${tot}/10</b></span>${toks}<span class="lab">Card bonus</span>${bons}<span class="lab"></span>${cpts}</div>
+   <div class="vgrid"><span class="lab"></span>${cols}<span class="lab">Tokens<br><b class="tot ${tot > 10 ? 'full' : ''}">${tot}/10</b></span>${toks}<span class="lab">Cards<br><small>bonus</small></span>${piles}${other}</div>
    <div class="vfoot"><button class="favs" id="fav-${who}" data-act="favinfo" aria-label="Favors: ${S.priv[who]}">${S.priv[who] ? ic('scroll').repeat(S.priv[who]) : '<span>No favors</span>'}</button>
     <span>·</span><span class="minis" id="resarea-${who}">${res || '<span>No reserves</span>'}</span>
     <span id="pats-${who}" class="minis">${p.roy.map(r => `<button class="pat" data-act="royinfo" data-r="${r}">${ic('star')}${ROYALS[r].p} ${esc(ROYALS[r].n.replace(/^The /, ''))}</button>`).join('')}</span>
@@ -1482,8 +1503,10 @@ function coachHTML(){
   ui.sugs = c.sg || [];
   return `<section class="coach" aria-live="polite">${MAG}<div><h3 class="mar">${c.t}</h3><p>${c.p}</p>${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
 }
+// What each shelf card costs the viewer: shown all the time (not only on your turn), so you can plan while waiting.
+const shelfHint = who => canAct() && S.phase === 'turn' ? 'Tap a card to buy or reserve' : who && S.phase !== 'over' ? `Tags: tokens ${nm(who)} is short` : 'Tap a card to read it';
 function cardTag(id, who){
-  if (!(canAct() && S.phase === 'turn')) return '';
+  if (!S || S.phase === 'over' || !who) return '';
   const q = E.quote(S, who, id);
   if (!q.mimicOK) return '<i class="tag no" title="Needs a coloured bonus card first">✕</i>';
   return q.ok ? `<i class="tag ok">${ic('check')}</i>` : `<i class="tag no">−${q.missing}</i>`;
@@ -1497,7 +1520,7 @@ function shelfHTML(){
     const n = S.decks[l].length;
     return `<div class="srow">${deckHTML(l, n, {act:'deck', cls:ui.resFrom === 'D' + l ? 'res' : ''})}<div class="cards">${cards}</div></div>`;
   }).join('');
-  return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">Tap a card to buy or reserve</span></div><section class="shelf">${rows}</section>`;
+  return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">${shelfHint(who)}</span></div><section class="shelf">${rows}</section>`;
 }
 function trayHTML(){
   const mine = canAct(), pd = S.phase === 'pend' ? S.pend[0] : null, free = mine && S.phase === 'turn' && !E.mustRefill(S);
@@ -1973,7 +1996,7 @@ function classicHTML(){
   const top = `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
     <h1>Facet Classic<small>${S.phase === 'over' ? 'Game over' : (S.final ? 'Final round' : 'Round ' + S.round)} · ${modeLabel()}</small></h1>
     ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="trim"></div>`;
-  return top + cBannersHTML() + `<section class="opps">${order.map(w => cVaultHTML(w, false)).join('')}</section>` + cNoblesHTML() + coachHTML() + cMarketHTML() + cBankHTML() + cVaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
+  return top + cBannersHTML() + `<section class="opps">${order.map(w => cVaultHTML(w, false)).join('')}</section>` + cNoblesHTML() + coachHTML() + cBankHTML() + cMarketHTML() + cVaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
 }
 function cBannersHTML(){
   const bar = (txt, act, label, cls = '') => `<div class="bar2 ${cls}"><div>${txt}</div>${act ? `<button class="pill" data-act="${act}">${label}</button>` : ''}</div>`;
@@ -1987,7 +2010,8 @@ function cBannersHTML(){
 function cVaultHTML(who, isMe){
   const p = S.P[who], b = EC.bonus(p), pts = EC.points(p), act = actorNow() === who, tot = EC.tokTotal(p), secret = seesSecrets(who);
   const toks = CT.map(t => `<button class="tkc ${p.tok[t] ? '' : 'z'}" id="tk-${who}-${t}" data-act="ctokinfo" data-t="${t}" aria-label="${tn(t)} tokens: ${p.tok[t]}">${isMe ? '' : gem(t)}${p.tok[t]}</button>`).join('');
-  const bons = EC.COLORS.map(c => `<button class="bnc ${b[c] ? '' : 'z'}" id="bn-${who}-${c}" style="${cvar(c)}" data-act="vault" data-who="${who}" aria-label="${tn(c)} bonus ${b[c]}">${b[c] ? '+' + b[c] : '0'}</button>`).join('') + '<span></span>';
+  const cpc = c => p.cards.filter(id => CC[id].c === c).reduce((s, id) => s + CC[id].p, 0);
+  const bons = EC.COLORS.map(c => pileHTML(who, c, b[c], '+' + b[c], isMe && cpc(c) ? cpc(c) + '★' : '', {cls:isMe ? 'big' : 'sm', step:isMe ? 4 : 2, aria:`${tn(c)}: ${plu(b[c], 'card')}, ${cpc(c)} points`})).join('') + '<span></span>';
   const res = p.res.map((id, k) => { const hidden = p.hid.includes(id) && !secret, C = CC[id];
     const can = isMe && canAct() && S.phase === 'turn' && EC.quote(S, who, id).ok;
     return hidden ? `<button class="mini back" id="res-${who}-${k}" data-act="resinfo" data-who="${who}" data-k="${k}" aria-label="Secret reserved card">${'I'.repeat(C.l)}</button>`
@@ -1997,9 +2021,9 @@ function cVaultHTML(who, isMe){
     <button class="goal ${pts >= 12 && S.phase !== 'over' ? 'hot' : ''}" id="pts-${who}" data-act="goals" aria-label="Points">${ic('star')}${pts}<small>/15</small></button></div>`;
   const foot = `<div class="vfoot"><span class="minis" id="resarea-${who}">${res || '<span>No reserves</span>'}</span><span id="pats-${who}" class="minis">${nobs}</span><button class="linkbtn" data-act="vault" data-who="${who}" style="margin-left:auto">${plu(p.cards.length, 'card')}</button></div>`;
   if (!isMe) return `<section class="vault sm ${act ? 'active' : ''}" id="v-${who}" aria-label="${nm(who)}'s vault">${head}
-    <div class="ogrid"><span class="lab">Bonus</span>${bons}<span class="lab">Tokens <b class="tot ${tot > 10 ? 'full' : ''}">${tot}</b></span>${toks}</div>${foot}</section>`;
+    <div class="ogrid"><span class="lab">Cards</span>${bons}<span class="lab">Tokens <b class="tot ${tot > 10 ? 'full' : ''}">${tot}</b></span>${toks}</div>${foot}</section>`;
   return `<section class="vault me ${act ? 'active' : ''}" id="v-${who}" aria-label="${nm(who)}'s vault">${head}
-    <div class="vgrid c6"><span class="lab"></span>${CT.map(t => `<div class="gh">${gem(t)}</div>`).join('')}<span class="lab">Tokens<br><b class="tot ${tot > 10 ? 'full' : ''}">${tot}/10</b></span>${toks}<span class="lab">Card bonus</span>${bons}</div>${foot}</section>`;
+    <div class="vgrid c6"><span class="lab"></span>${CT.map(t => `<div class="gh">${gem(t)}</div>`).join('')}<span class="lab">Tokens<br><b class="tot ${tot > 10 ? 'full' : ''}">${tot}/10</b></span>${toks}<span class="lab">Cards<br><small>bonus</small></span>${bons}</div>${foot}</section>`;
 }
 function cNoblesHTML(){
   const who = pricer();
@@ -2013,11 +2037,11 @@ function cMarketHTML(){
     const cards = S.mkt[l].map((id, k) => { const slot = EC.slotOf(l, k);
       if (id == null) return `<div class="card empty" id="slot-${slot}"></div>`;
       const q = EC.quote(S, who, id);
-      return ccardFace(id, {cls:turn && q.ok ? 'can' : '', attrs:`id="slot-${slot}" data-act="ccard" data-slot="${slot}"`, tag:turn ? (q.ok ? `<i class="tag ok">${ic('check')}</i>` : `<i class="tag no">−${q.missing}</i>`) : ''}); }).join('');
+      return ccardFace(id, {cls:turn && q.ok ? 'can' : '', attrs:`id="slot-${slot}" data-act="ccard" data-slot="${slot}"`, tag:S.phase !== 'over' && who ? (q.ok ? `<i class="tag ok">${ic('check')}</i>` : `<i class="tag no">−${q.missing}</i>`) : ''}); }).join('');
     const n = S.decks[l].length;
     return `<div class="srow">${deckHTML(l, n, {act:'cdeck'})}<div class="cards">${cards}</div></div>`;
   }).join('');
-  return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">Tap a card to buy or reserve</span></div><section class="shelf c4">${rows}</section>`;
+  return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">${shelfHint(who)}</span></div><section class="shelf c4">${rows}</section>`;
 }
 function cTakeHint(sel){
   if (sel.length === 2 && sel[0] === sel[1]) return 'Two of one colour needs at least 4 in that pile.';
