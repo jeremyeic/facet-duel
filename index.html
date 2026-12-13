@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Facet Duel">
-<meta name="build" content="20261212-1656-603d2019">
+<meta name="build" content="20261212-1719-f1292f30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1077,7 +1077,7 @@ const NET = (() => {
     if (!wsGid || ws || !shown() || navigator.onLine === false) return;
     timer = setTimeout(open, Math.min(30000, 1000 * 2 ** tries++));
   }
-  function disconnect(){ clearTimeout(timer); timer = 0; const s = ws; ws = null; here = {}; if (s) { try { s.close(); } catch (_) {} } wsGid = null; status = 'off'; emit(); }
+  function disconnect(){ clearTimeout(timer); timer = 0; const s = ws; ws = null; here = {}; if (s) { try { s.close(); } catch (_) {} } wsGid = null; status = 'off'; seen = new Set(); emit(); }   // forget seen ids: a rejoin replays the invite
   // Batch lines into as few POSTs as possible (each up to ~3500 chars)
   function publish(gid, lines){
     hello();

@@ -175,6 +175,17 @@ with sync_playwright() as pw:
         mover = by_seat([host, guest], a['turn'])
         clear(mover); act(mover, legal_move(mover, undo=.08)); pump()
     same([host, guest], 'duel online')
+    # leave the game and join it again by code in the same page (no reload): the relay replays the invite and the moves
+    clear(guest); guest.click('[data-act=menu]'); guest.click('[data-act=home]')
+    ok(guest.evaluate('window.__FD.NET.status') == 'off', 'duel guest left the game (relay off)')
+    guest.click('[data-act=joinnet]'); guest.fill('#jcode', gid); guest.click('[data-act=joingo]'); pump(); clear(guest)
+    ok(state(guest).get('seat') == 'B', 'duel guest rejoins its seat in the same page')
+    for i in range(4):
+        a = state(host)
+        if a['phase'] == 'over': break
+        mover = by_seat([host, guest], a['turn'])
+        clear(mover); act(mover, legal_move(mover)); pump()
+    same([host, guest], 'duel after rejoining in the same page')
     host.context.close(); guest.context.close()
 
     # ===== 3. classic pass-and-play, 4 players to the end =====
