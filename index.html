@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Facet Duel">
-<meta name="build" content="20261212-1600-2eab280e">
+<meta name="build" content="20261212-1603-a099f49e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -177,6 +177,9 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 .pill.ghost{background:transparent;color:var(--pink);box-shadow:inset 0 0 0 1.5px #c7b49a}
 .pill.go{background:linear-gradient(#1f8a57,#13623c);color:#fff}
 .pill[disabled]{opacity:.45}
+.tbtn{width:48px;min-height:44px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--pink);flex:none;box-shadow:inset 0 0 0 1.5px #d6c29c}
+.tbtn svg{width:21px;height:21px}.tbtn span{font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1}
+.tbtn:active{background:#efe2c8}
 /* sheets & modals */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(15,5,20,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 .scrim.center{align-items:center;padding:16px}
@@ -189,6 +192,7 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 .sheet p{margin:6px 0}
 .sheet .sub{color:var(--pdim);font-size:14px}
 .sx{position:sticky;top:-8px;height:0;z-index:6;display:flex;justify-content:flex-end;margin:-8px -8px 0 0}
+.sx + h2,.sx + h3{padding-right:46px;min-height:40px}
 .sheet .close{width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:800;color:var(--pink);background:#efe2c8;box-shadow:0 2px 8px rgba(0,0,0,.25),inset 0 0 0 1.5px #c9b088;flex:none}
 .shead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
 .box{background:#fffaf0;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px #e4d3ad;margin:10px 0}
@@ -1246,7 +1250,8 @@ const seat = () => G && G.role !== 'local' ? G.mySeat : null;
 const IC = {
   menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   book:'<path d="M5 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H5zM19 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-  undo:'<path d="M9 7L4 12l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12H14a6 6 0 0 1 0 12h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" transform="translate(0 -4)"/>',
+  undo:'<path d="M8.5 4.5L4 9l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
+  log:'<path d="M9 6.5h11M9 12h11M9 17.5h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4.5" cy="6.5" r="1.5" fill="currentColor"/><circle cx="4.5" cy="12" r="1.5" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1.5" fill="currentColor"/>',
   sound:'<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   again:'<path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 4.5V11h-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   crown:'<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#efbf45" stroke="#7a5200" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="5" r="1.6" fill="#fff3c4"/><path d="M6 16.5h12" stroke="#7a5200" stroke-width="1.2"/>',
@@ -1602,9 +1607,9 @@ function turnbarHTML(){
   else if (E.mustRefill(S)){ msg = `${nm(a)}: refill the tray`; small = 'No main action is possible'; btn = E.canRefill(S) ? `<button class="pill go" data-act="refill">Refill</button>` : `<button class="pill go" data-act="pass">Pass</button>`; if (!E.canRefill(S)) { msg = `${nm(a)} can’t move`; small = 'The tray and bag are empty of usable tokens'; } }
   else if (ui.sel.length){ msg = `Take ${ui.sel.length} token${ui.sel.length > 1 ? 's' : ''}?`; small = 'Or keep tapping to change'; btn = `<button class="pill go" data-act="take">Take</button>`; }
   else { msg = `${nm(a)}’s turn`; small = 'Take gems, reserve, or buy one card'; }
-  const undo = canUndo() ? `<button class="pill ghost" data-act="undo" aria-label="Take back">${ic('undo')}</button>` : '';
-  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${undo}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
+  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${tbarTools()}${btn}</div></div>`;
 }
+const tbarTools = () => (canUndo() ? `<button class="tbtn" data-act="undo" aria-label="Take back">${ic('undo')}<span>Undo</span></button>` : '') + `<button class="tbtn" data-act="log" aria-label="Game log">${ic('log')}<span>Log</span></button>`;
 function canUndo(){ return !!(S && P.engOf(G).canUndo(S) && (isNet() ? !!seat() && !watching() : true)); }
 function waitJoinHTML(){
   return `<div class="scrim center"><div class="sheet"><h2 class="mar">Joining game ${G.gid}…</h2><p>Waiting for the host’s invite. ${G.net.internet ? 'Check the code matches the one on the other phone. If they just started, this takes a moment.' : ''}${G.net.sound ? ' Hold the phones close; ask the host to tap Resend in their Connection menu.' : ''}</p>
@@ -1665,7 +1670,7 @@ function sheetHTML(){
   else if (s.k === 'menu') h = menuHTML();
   else if (s.k === 'rules') h = classicHelp() ? cRulesHTML() : rulesHTML();
   else if (s.k === 'primer') h = primerHTML(s.n || 0);
-  else if (s.k === 'log') h = `<h2 class="mar">Game log</h2><div>${S.log.slice().reverse().map(l => `<p style="border-bottom:1px solid #e6d5b0;padding-bottom:6px">${l.w ? '<b>' + nm(l.w) + '</b> ' : ''}${esc(l.t)}</p>`).join('')}</div>`;
+  else if (s.k === 'log') h = `<h2 class="mar">Game log</h2><div>${S.log.slice().reverse().map(l => `<p style="border-bottom:1px solid #e6d5b0;padding-bottom:6px">${l.w ? '<b>' + nm(l.w) + '</b> ' : ''}${esc(l.t.replace(/\ba (?=[AEIOU])/g, 'an '))}</p>`).join('')}</div>`;
   else if (s.k === 'link') h = linkSheet();
   else if (s.k === 'listen') h = listenSheet();
   else if (s.k === 'upgrade') h = upgradeSheet();
@@ -2082,8 +2087,7 @@ function cTurnbarHTML(){
   else if ((ui.csel || []).length && EC.takeOK(S, ui.csel)){ msg = `Take ${plu(ui.csel.length, 'gem')}?`; small = 'Or keep tapping to change'; btn = `<button class="pill go" data-act="ctake">Take</button>`; }
   else if (!EC.canMain(S, a)){ msg = `${nm(a)} can’t move`; small = 'Nothing to take, reserve or buy'; btn = `<button class="pill go" data-act="pass">Pass</button>`; }
   else { msg = `${nm(a)}’s turn`; small = 'Take gems, reserve, or buy one card'; }
-  const undo = canUndo() ? `<button class="pill ghost" data-act="undo" aria-label="Take back">${ic('undo')}</button>` : '';
-  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${undo}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
+  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${tbarTools()}${btn}</div></div>`;
 }
 function cChoiceHTML(){
   const a = actorNow(), mine = canAct(), pd = S.pend[0];

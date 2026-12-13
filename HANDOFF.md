@@ -35,6 +35,9 @@ Everything the brief and follow-up requests asked for is built, published and pa
 - UI pass for both modes: cost pips in rows of three that never leave the card, crowns in the card band, decks drawn
   as stacks of card backs (thicker when fuller, tinted by level), opaque blurred top bar, one-line player headers,
   overlays keep still on re-render instead of replaying their entrance animation, faint gem watermark on cards.
+- Later the same day: gem tray (classic: gem bank) moved above the shelf; owned cards drawn as piles per colour
+  (`pileHTML`); shelf cards keep the "tokens short" tag for your seat when it isn't your turn; turn bar has labelled
+  Undo and Log buttons (`tbarTools`); sheet titles leave room for the sticky close button.
 - Duel wire format, move codes and saves are unchanged: `test/e2e.py` loads a save made by the previous live build
   (`git show HEAD:index.html`) into the new build and checks the game check code matches.
 
