@@ -29,6 +29,10 @@ games, rematch, offline PWA, and ntfy push alerts when it's your turn.
 
 Everything the brief and follow-up requests asked for is built, published and passing tests. No known open bugs.
 
+2026-12-13: joining by code on a phone that doesn't have the game reads the game first (see Joining by code below):
+a fresh duel invite joins as the guest as before; a duel under way, or a classic table that has started, asks "Which
+player are you?" and that phone takes over the player's side (classic also offers Just watch).
+
 2026-12-12 (build 20261212-1656-603d2019): moves go through the game relay instead of ntfy.sh (no daily limit;
 turn alerts skipped while the other player has the game on screen). See Relay and Limits below.
 
@@ -63,7 +67,7 @@ Last feature batch (Dec 1):
 | `test/engine.test.js` | Duel rules engine, encode/decode fuzz, checksums (about 4.3 million checks). |
 | `test/classic.test.js` | Classic rules: card set, setup per player count, 600 random games with conservation invariants, end-of-round and tie-breaks, rule edges, take-back, protocol round trips, L/Q/P/G parsing, balance stats (about 10.8 million checks). |
 | `test/run_jsc.py` | Runs the two engine suites under macOS's built-in JavaScriptCore (`jsc`), no Node needed: `python3 test/run_jsc.py [files]`. |
-| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner watches, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery. `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. |
+| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner asked which player then Just watch, a new phone taking over seat B and playing its turn, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery, and a new phone taking over a duel by code (host side mid-game; after the relay forgot, the guest side). `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. |
 | `test/ui.test.js` | Playwright, 390x844, two contexts = two phones, against a mock ntfy. Five sections, listed below. **Stale since the relay switch (2026-12-12):** its mock is ntfy (SSE); it needs `window.__RELAY` and a WebSocket mock like `test/mock_relay.py` before it can pass again. |
 | `test/sound.test.js` | Two phones by sound, using real ggwave WAV files as fake microphones. |
 | `test/harness.js` | Static server + mock ntfy (topic POST + SSE, root JSON POST recorded as `srv.alerts`, `srv.clearRelay()`), `newPhone()` (supports `persistentDir`), console-error watcher. Stale since the relay switch, see above. |
@@ -108,7 +112,7 @@ Test gotchas:
   (`'P'+gid+seat+tag+name`, or `-` for an empty seat) and `G` start (`'G'+gid+n`). Seats A-D. The tag is one random
   base-36 char per phone so same-name guests get different seats; a phone still asking avoids tags already seated
   under its name. The host is the only one that assigns seats; the roster is fixed once `G` is sent. A phone that
-  joins after the start (and isn't in the roster) watches read-only. Classic move codes: `t`+colours, `v`+slot or
+  joins after the start picks a roster player to take over, or Just watch (read-only). Classic move codes: `t`+colours, `v`+slot or
   `x/y/z` (reserve from deck), `b`+slot or `r/s/t` (buy reserved), `d`+colour, `k`+patron, `n` pass, `u` take-back.
 - **Game record:** classic games add `kind:'c'`, `n`, `started`, `roster {seat:{t,n,open?}}`, `tag`, `me`. Duel
   games have no `kind`. `P.fresh(G)` / `P.engOf(G)` pick the engine.
@@ -124,8 +128,20 @@ Test gotchas:
 - **Alerts:** still ntfy.sh. The phone that makes the move POSTs JSON to `https://ntfy.sh/` (`NET.alert`) with
   `{topic, title, message, tags, priority, click}` (one retry), only when its move hands the turn to the other seat
   (and at game over), not in one-phone mode, and not to a seat whose phone is looking at the game (`NET.here`). Each phone's alert topic lives in its prefs (`alertKey`) and is shared through `A`.
+- **Joining by code** (`LOOK`, `startLook`, `decideJoin`, `pickSeat`, `seatSheet`): a phone that enters a code it
+  doesn't have (role join, no seat, not `watch`) first GETs the relay's `/<topic>/json?since=all` (`NET.history`) and
+  feeds it through `onText` with toasts held back, then decides. Duel: `N` with no `J`, no moves, no `X` = fresh
+  invite, join as the guest (`applyN`, sends `J`); `N` plus a guest or moves = the seat sheet with both names (or
+  "Join as <me>" for a guest seat nobody took). Picking a seat seats the phone like an alert link (role from host
+  seat, names from `N`/`J`, `joined`, `sentJnet`; no new `J`). Classic: a lobby keeps asking the host with `Q` as
+  before; a started table lists its roster (host seat found from the `L` tag + name) plus Just watch (`g.watch`).
+  Picking a player adopts that seat's tag and name (`g.tag`, `g.me`); the host's seat makes it role host (after `G`
+  the host only answers `Q`, sends `L`, and both copies would answer alike). An open placeholder seat (`open:true`,
+  from turning a one-phone table into an online one) is asked for with `Q` under its name, and the host assigns it.
+  Nothing on the relay: the phone sends `R` (index 0) and decides when an answer arrives. The old device is not told;
+  if it stays open in the same seat, both play that seat. A duel full resend (`helloLines`) carries `N` and `J`.
 - **Catch-up:** opening an online game sends `R`. The other phone answers requests under 2 minutes old (event time)
-  with hello + moves from that index + `X` if one-phone + `A`. If the requester is ahead, it sends its own `R`
+  (and any `R` with index 0, even before the first move) with hello + moves from that index + `X` if one-phone + `A`. If the requester is ahead, it sends its own `R`
   (at most once per 30 s). `ui.quietUntil` (about 5 s, extended while messages arrive) makes `syncCurrent` apply
   moves without flash, vibration, recap or animations.
 - **Sound:** ggwave 0.4.0 from jsDelivr with an SRI hash, 48 kHz decode, chirps played through an `<audio>` element.

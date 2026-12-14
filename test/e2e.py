@@ -132,6 +132,15 @@ def same(pages, label):
     for s in sts: ok(not s.get('warn'), f'{label}: no out-of-step warning ({s.get("warn")})')
     return sts[0]
 
+def settle(pgs, limit=8):
+    # play out a choice still open (its sheet covers the table on every phone) so a menu tap reaches the menu
+    for _ in range(limit):
+        st = state(pgs[0])
+        if st.get('phase') != 'pend': return
+        who = st.get('one') or pgs[0].evaluate("() => { const {S, G, E, EC} = window.__FD; return (G.kind === 'c' ? EC : E).actor(S); }")
+        mover = by_seat(pgs, who) or pgs[0]
+        clear(mover); act(mover, legal_move(mover)); pump()
+
 def by_seat(pages, seat):
     for p in pages:
         if state(p).get('seat') == seat: return p
@@ -176,6 +185,7 @@ with sync_playwright() as pw:
         clear(mover); act(mover, legal_move(mover, undo=.08)); pump()
     same([host, guest], 'duel online')
     # leave the game and join it again by code in the same page (no reload): the relay replays the invite and the moves
+    settle([host, guest])
     clear(guest); guest.click('[data-act=menu]'); guest.click('[data-act=home]')
     ok(guest.evaluate('window.__FD.NET.status') == 'off', 'duel guest left the game (relay off)')
     guest.click('[data-act=joinnet]'); guest.fill('#jcode', gid); guest.click('[data-act=joingo]'); pump(); clear(guest)
@@ -245,11 +255,34 @@ with sync_playwright() as pw:
         act(mover, legal_move(mover, undo=.1)); pump()
     same(phones, 'classic online after 24 moves')
     # late joiner: becomes a spectator and catches up
-    late = phone(browser, 'late'); late.fill('#myname', 'Zed'); late.click('[data-act=joinnet]'); late.fill('#jcode', gid); late.click('[data-act=joingo]'); pump(); pump()
+    late = phone(browser, 'late'); late.fill('#myname', 'Zed'); late.click('[data-act=joinnet]'); late.fill('#jcode', gid); late.click('[data-act=joingo]')
+    late.wait_for_selector('[data-act=seatpick]', timeout=20000)
+    labels = late.locator('[data-act=seatpick]').all_inner_texts()
+    ok(len(labels) == 3 and sum('Sam' in l for l in labels) == 2 and any('Jeremy' in l and 'hosts' in l for l in labels), f'late joiner is asked which player it is, all three listed ({labels})')
+    late.click('[data-act=seatwatch]'); pump(); pump()
     ls = state(late)
-    ok(ls.get('seat') is None and not ls.get('none'), f'late joiner watches without a seat ({ls})')
+    ok(ls.get('seat') is None and not ls.get('none'), f'late joiner that chose Just watch watches without a seat ({ls})')
     same(phones + [late], 'late joiner caught up')
     ok(late.evaluate("() => !document.querySelector('.selbar [data-act=ctake]')") , 'spectator gets no move controls')
+    # a new phone takes over seat B (a guest) at the started table and plays that seat's turn
+    names0 = host.evaluate('window.__FD.G.names')
+    seatB = by_seat(phones, 'B')
+    nb = phone(browser, 'pickB'); nb.fill('#myname', 'Kim'); nb.click('[data-act=joinnet]'); nb.fill('#jcode', gid); nb.click('[data-act=joingo]')
+    nb.wait_for_selector('[data-act=seatpick]', timeout=20000)
+    nb.click('[data-act=seatpick][data-s=B]'); pump(); clear(nb)
+    ok(state(nb).get('seat') == 'B' and nb.evaluate('window.__FD.G.role') == 'join', f'classic: the new phone holds seat B ({state(nb)})')
+    same(phones + [late, nb], 'classic: the new seat-B phone caught up')
+    seatB.context.close(); phones = [p for p in phones if p is not seatB] + [nb]
+    movedB = False
+    for i in range(16):
+        a = state(host)
+        if a['phase'] == 'over' or (movedB and a['turn'] != 'B'): break
+        mover = by_seat(phones, a['turn']); clear(mover)
+        if a['turn'] == 'B': movedB = movedB or mover is nb
+        act(mover, legal_move(mover)); pump()
+    ok(movedB, 'classic: the new phone played seat B’s turn')
+    same(phones + [late], 'classic: play goes on with the new seat-B phone')
+    ok(host.evaluate('window.__FD.G.names') == names0 == nb.evaluate('window.__FD.G.names'), f'classic: names unchanged ({names0})')
     # alert link for seat C opens on a new phone, catches up from the relay history and can play
     seatC = by_seat(phones, 'C')
     url = host.evaluate("() => { const G = window.__FD.G; return location.origin + location.pathname + '?g=' + G.gid + '&k=c&n=' + G.n + '&s=C&h=A' + ['A','B','C'].map(w => '&' + w.toLowerCase() + '=' + encodeURIComponent(G.names[w])).join(''); }")
@@ -266,6 +299,7 @@ with sync_playwright() as pw:
         act(mover, legal_move(mover)); pump()
     same(phones + [late], 'play continues with the alert-link copy as seat C')
     # one phone mode: the host plays every seat, then hands back
+    settle(phones)
     clear(host); host.click('[data-act=menu]'); host.click('[data-act=onephone]'); pump()
     ok(all(state(p).get('one') == 'A' for p in phones + [late]), 'every phone knows the host is playing all seats')
     for i in range(6):
@@ -274,6 +308,8 @@ with sync_playwright() as pw:
     w = phones[1]; v0 = state(w)['v']
     if state(w)['phase'] != 'over': act(w, legal_move(w)); pump()
     ok(state(w)['v'] == v0, 'a watching phone cannot move while the host plays every seat')
+    settle(phones)
+    if state(host)['phase'] == 'over': host.evaluate("() => { const b = document.querySelector('[data-act=closeover]'); b && b.click(); }")
     clear(host); host.click('[data-act=menu]'); host.click('[data-act=twophones]'); pump()
     ok(all(state(p).get('one') is None for p in phones + [late]), 'back to every phone')
     same(phones + [late], 'after one-phone mode')
@@ -344,6 +380,43 @@ with sync_playwright() as pw:
         st = same([host, guest], 'relay: after the relay forgot the game and a phone reopened')
         ok(st.get('moves', 0) > n0, 'relay: play continued')
         host.context.close(); guest.context.close()
+
+    # ===== 7. a new phone takes over a player of a duel under way, by code =====
+    host, guest = duel_pair('shost', 'sguest')
+    ok(state(guest).get('seat') == 'B' and not guest.query_selector('[data-act=seatpick]'), 'seat: a fresh invite joins as the guest without asking')
+    code = host.evaluate('window.__FD.G.gid')
+    def duel_moves(pgs, k):
+        for i in range(k):
+            if state(pgs[0])['phase'] == 'over': return
+            mover = by_seat(pgs, actor(pgs[0])); clear(mover); act(mover, legal_move(mover)); pump()
+    def join_code(name):
+        pg = phone(browser, 'seat-' + name); pg.fill('#myname', name); pg.click('[data-act=joinnet]'); pg.fill('#jcode', code); pg.click('[data-act=joingo]')
+        pg.wait_for_selector('[data-act=seatpick]', timeout=20000)
+        return pg, pg.locator('[data-act=seatpick]').all_inner_texts()
+    duel_moves([host, guest], 6); same([host, guest], 'seat: first moves')
+    nh, labels = join_code('Cyd')
+    ok(any('Ana' in l for l in labels) and any('Ben' in l for l in labels), f'seat: the picker names both players ({labels})')
+    nh.click('[data-act=seatpick][data-s=A]'); pump(); clear(nh)
+    ok(state(nh).get('seat') == 'A' and nh.evaluate('window.__FD.G.role') == 'host', f'seat: the new phone holds the host seat ({state(nh)})')
+    same([host, guest, nh], 'seat: the new phone caught up')
+    nms = [p.evaluate('window.__FD.G.names') for p in (host, guest, nh)]
+    ok(all(n == {'A': 'Ana', 'B': 'Ben'} for n in nms), f'seat: names unchanged on every phone ({nms})')
+    host.context.close()
+    duel_moves([nh, guest], 6); same([nh, guest], 'seat: the new phone and the guest play on')
+    if not LIVE:
+        RELAY.clear()
+        nd, labels = join_code('Dee')
+        ok(any('Ana' in l for l in labels) and any('Ben' in l for l in labels), f'seat: after the relay forgot, the picker still names both players ({labels})')
+        nd.click('[data-act=seatpick][data-s=B]'); pump(); clear(nd)
+        ok(state(nd).get('seat') == 'B', f'seat: that phone holds the guest seat ({state(nd)})')
+        same([nh, guest, nd], 'seat: it caught up on every move')
+        guest.context.close()
+        duel_moves([nh, nd], 4); same([nh, nd], 'seat: play goes on with two replacement phones')
+        nms = [p.evaluate('window.__FD.G.names') for p in (nh, nd)]
+        ok(all(n == {'A': 'Ana', 'B': 'Ben'} for n in nms), f'seat: names still unchanged ({nms})')
+        nd.context.close()
+    else: guest.context.close()
+    nh.context.close()
 
     browser.close()
 
