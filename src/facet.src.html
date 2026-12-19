@@ -1152,8 +1152,20 @@ const SND = (() => {
   let ctx = null, gg = null, inst = null, stream = null, src = null, proc = null, feed = null;
   let started = false, listening = false, sending = false, queue = [], lastHeard = '', lastSent = '', level = 0, err = '';
   let onText = () => {}, onStatus = () => {}, onLevel = () => {};
+  // Taking turns on the air. A phone can't hear while it chirps, and needs about a second to reopen its microphone
+  // afterwards, so every chirp waits until the air has been quiet for GAP ms: nothing heard, and no high-pitched energy
+  // on the microphone (someone else's chirp in progress). Polite chirps (automatic lobby messages) then wait a random
+  // whole number of SLOTs (up to jitter ms) and check again, so phones that were all waiting don't start together. A
+  // slot is longer than the time from deciding to chirp until the sound starts (PREROLL + LEAD), so a phone in a later
+  // slot always hears an earlier one; only two phones in the same slot collide. A longer gap lets the host's reply
+  // (short gap) go before new requests. Waiting stops after POLITE_MAX for polite chirps and BUSY_MAX for others (moves
+  // someone just tapped) without a chirp heard, in case the room's noise looks like a chirp.
+  const GAP = 1200, POLITE_MAX = 15000, BUSY_MAX = 4000, PREROLL = 700, LEAD = 0.25, SLOT = 1100;
+  let lastHeardAt = 0, lastBusyAt = 0, lastSentAt = 0, floor = Infinity;
+  // Tests replace the speaker and microphone with a simulated room (window.__AIR, see test/e2e.py).
+  const AIR = typeof window !== 'undefined' && window.__AIR || null;
   const emit = () => onStatus();
-  const available = () => typeof ggwave_factory === 'function';
+  const available = () => !!AIR || typeof ggwave_factory === 'function';
   // <audio> plays through the loudspeaker even with the iPhone silent switch on
   const player = new Audio(); player.playsInline = true; player.preload = 'auto';
   let unlocked = false;
@@ -1172,7 +1184,8 @@ const SND = (() => {
     try { const u = URL.createObjectURL(wavBlob(new Float32Array(2400))); player.src = u; player.volume = 1; await player.play(); unlocked = true; }
     catch (e) { err = 'Speaker unlock: ' + (e.message || e); }
   }
-  async function play(f){
+  async function play(f0){
+    const f = new Float32Array(f0.length + Math.round(LEAD * RATE)); f.set(f0, f.length - f0.length);
     const secs = f.length / RATE;
     try {
       const u = URL.createObjectURL(wavBlob(f)); player.src = u; player.currentTime = 0;
@@ -1199,7 +1212,19 @@ const SND = (() => {
   const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
   function decodeChunk(c){
     const r = gg.decode(inst, new Int8Array(new Float32Array(c).buffer));
-    if (r && r.length) { const t = new TextDecoder('utf-8').decode(r); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+    if (r && r.length) heard(new TextDecoder('utf-8').decode(r));
+  }
+  function heard(t){ lastHeardAt = Date.now(); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+  // High-pitched energy (second difference: strong above ~10 kHz, weak for voices) ten times the room's usual level
+  // means a chirp is on the air. The floor follows the quietest recent level and rises about 60% a second. Blocks of
+  // digital silence and the first blocks after the microphone opens (a click) are ignored.
+  let skip = 0;
+  function sense(d){
+    if (skip > 0){ skip--; return; }
+    let h = 0; for (let i = 2; i < d.length; i++){ const x = d[i] - 2 * d[i - 1] + d[i - 2]; h += x * x; } h /= d.length;
+    if (h < 1e-12) return;
+    floor = Math.min(floor * 1.01, h);
+    if (h > floor * 10) lastBusyAt = Date.now();
   }
   function feeder(inRate){                      // decode at 48 kHz, resampling other mic rates
     if (inRate === RATE) return decodeChunk;
@@ -1210,25 +1235,30 @@ const SND = (() => {
       pos -= L; prev = d[L - 1]; };
   }
   async function openMic(){
+    if (AIR){ AIR.mic(true); listening = true; emit(); return; }
     feed = feeder(ctx.sampleRate);
     stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
     src = ctx.createMediaStreamSource(stream);
     proc = ctx.createScriptProcessor(1024, 1, 1);
     proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
-      level = Math.sqrt(s / (d.length / 4)); onLevel(level); feed(d); };
+      level = Math.sqrt(s / (d.length / 4)); onLevel(level); sense(d); feed(d); };
     src.connect(proc); proc.connect(ctx.destination);
-    listening = true; emit();
+    skip = 4; listening = true; emit();
   }
   function closeMic(){
+    if (AIR) AIR.mic(false);
     try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); if (stream) stream.getTracks().forEach(t => t.stop()); } catch (_) {}
     proc = src = stream = null; listening = false; level = 0; onLevel(0); emit();
   }
   async function start(){                       // must be called from a tap
     if (started) return true;
     try {
+      if (AIR){ AIR.attach({hear:heard, busy:() => { lastBusyAt = Date.now(); }}); await openMic(); started = true; err = ''; emit(); pump(); return true; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No microphone access here. Open the game in Safari or Chrome over https.');
       await unlock(); await engine();
-      session('auto');                          // never 'play-and-record': it routes to the earpiece
+      // iPhone: listening needs 'play-and-record', which sends any sound to the quiet earpiece. Saying so explicitly
+      // and switching to 'playback' before each chirp is what brings the loudspeaker back (WebKit bugs 218012, 295889).
+      session('play-and-record');
       await ctx.resume(); await openMic();
       started = true; err = ''; emit(); pump(); return true;
     } catch (e) {
@@ -1236,23 +1266,44 @@ const SND = (() => {
       emit(); return false;
     }
   }
-  function stop(){ closeMic(); started = false; queue = []; try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
-  function send(text){ queue.push(text); pump(); }
+  function stop(){ closeMic(); started = false; queue = []; session('auto'); try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
+  // o.polite: wait while another chirp seems to be in progress; o.jitter: random extra wait (ms) once it's quiet;
+  // o.gap: how long the air must have been quiet (ms); o.still(): checked when its turn comes, false drops the chirp
+  // (a seat request that the start of the game made pointless while it waited).
+  function send(text, o){ o = o || {}; queue.push({text, polite:!!o.polite, jitter:o.jitter || 0, gap:o.gap || GAP, still:o.still || null}); pump(); }
+  async function waitTurn(it){
+    const t0 = Date.now(), cap = it.polite ? POLITE_MAX : BUSY_MAX;
+    // the limit counts from the last chirp heard: real traffic keeps us waiting, a noise that never decodes doesn't
+    const quiet = () => Date.now() - Math.max(lastHeardAt, lastBusyAt), over = () => !started || Date.now() - Math.max(t0, lastHeardAt) > cap;
+    for (;;){
+      while (quiet() < it.gap && !over()) await sleep(Math.min(300, it.gap - quiet() + 30));
+      if (!it.jitter || over()) return;
+      await sleep(SLOT * Math.floor(Math.random() * (Math.round(it.jitter / SLOT) + 1)));
+      if (quiet() >= it.gap || over()) return;   // still quiet after my random wait: my turn
+    }
+  }
   async function pump(){
     if (sending || !started || !queue.length) return;
     sending = true; emit();
     while (queue.length && started) {
-      const text = queue.shift();
+      const it = queue[0];
+      await waitTurn(it);
+      if (!started || queue[0] !== it) continue;
+      queue.shift(); const text = it.text;
+      if (it.still && !it.still()) continue;
       try {
-        closeMic(); try { await ctx.suspend(); } catch (_) {}
-        session('playback'); await sleep(400);
-        const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_ULTRASOUND_FAST, opt.vol);
-        await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
-        lastSent = text.replace(/\n/g, ' | ');
+        closeMic(); try { if (ctx) await ctx.suspend(); } catch (_) {}
+        session('playback'); await sleep(PREROLL);  // let the phone move its output back to the loudspeaker
+        if (AIR) await AIR.tx(text);
+        else {
+          const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_ULTRASOUND_FAST, opt.vol);
+          await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
+        }
+        lastSent = text.replace(/\n/g, ' | '); lastSentAt = Date.now();
         try { (window.__sndLog = window.__sndLog || []).push(text); } catch (_) {}
       } catch (e) { err = 'Send failed: ' + (e.message || e); }
-      session('auto'); await sleep(150);
-      try { await ctx.resume(); if (started) await openMic(); }
+      session('play-and-record'); await sleep(150);
+      try { if (ctx) await ctx.resume(); if (started) await openMic(); }
       catch (e) { err = 'Mic did not restart. Turn sound off and on.'; started = false; }
       emit();
     }
@@ -1267,6 +1318,7 @@ const SND = (() => {
   return { PROTOS, available, start, stop, send, test, diag, unlock,
     get opt(){ return opt; }, setOpt(k, v){ opt[k] = v; saveOpt(); emit(); },
     get started(){ return started; }, get sending(){ return sending; }, get queued(){ return queue.length; }, get err(){ return err; },
+    get lastSentAt(){ return lastSentAt; },
     set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set onLevel(f){ onLevel = f; } };
 })();
 /*@@NET-END@@*/
@@ -1869,7 +1921,7 @@ function linkSheet(){
 }
 function netLine(){ if (!G || !G.net.internet) return 'Off'; const st = NET.status; return (st === 'online' ? 'Connected to the relay' : st === 'connecting' ? 'Connecting…' : st === 'off' ? 'Off' : 'Reconnecting…') + (NET.pending ? ` · ${NET.pending} waiting to send` : '') + (NET.lastErr ? ' · ' + NET.lastErr : ''); }
 function listenSheet(){
-  return `<h2 class="mar">Listening for an invite…</h2><p>On the other phone, tap <b>Host by sound</b> (or <b>Resend by sound</b> in its Connection menu). Hold the phones close, speaker toward microphone.</p>
+  return `<h2 class="mar">Listening for an invite…</h2><p>On the other phone, tap <b>Host by sound</b> (or <b>Chirp the invite again</b> on its classic table, <b>Resend by sound</b> in a duel’s Connection menu). Hold the phones close, speaker toward microphone.</p>
    <div class="meter"><i id="lvl"></i></div><p class="diag" id="diag">${esc(SND.diag())}</p>
    <label class="sub" for="sproto">Sound mode for my replies</label><select id="sproto">${SND.PROTOS.map(([k, l]) => `<option value="${k}" ${SND.opt.proto === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
    <div class="actions"><button class="btn alt" data-act="joinsndcancel">Cancel</button></div>`;
@@ -2244,12 +2296,14 @@ function lobbyHTML(){
   const rows = EC.SEATS.map((w, i) => { const r = R[w];
     return `<div class="lrow ${r ? '' : 'empty'}"><span class="lseat">${i + 1}</span><b>${r ? esc(r.n) : 'Open seat'}</b>${r && w === G.mySeat ? '<small class="sub">you</small>' : ''}${host && r && w !== G.mySeat ? `<button class="pill ghost" data-act="lkick" data-s="${w}" aria-label="Remove ${esc(r.n)}">Remove</button>` : ''}</div>`; }).join('');
   const how = G.net.internet && G.net.sound ? 'Other phones tap <b>Join online</b> and type this code, or <b>Join by sound</b> nearby.' : G.net.sound ? 'Other phones tap <b>Join by sound</b> and hold close.' : 'Other phones tap <b>Join online</b> and type this code.';
-  const status = host ? how + ' Up to 4 players.' : G.mySeat ? 'You have a seat. Waiting for the host to start.' : full ? 'This table is full. Ask the host to remove someone.' : 'Asking the host for a seat…';
+  const bySound = G.net.sound && !G.net.internet;
+  const status = host ? how + ' Up to 4 players.' + (bySound ? ' Phones answer one at a time, so give it up to a minute.' : '') : G.mySeat ? 'You have a seat. Waiting for the host to start.' : full ? 'This table is full. Ask the host to remove someone.' : bySound ? 'Asking the host for a seat… Phones take turns chirping, so this can take up to a minute.' : 'Asking the host for a seat…';
+  const sndBtn = !bySound ? '' : host ? `<button class="btn alt" style="width:100%;margin-top:8px" data-act="lchirp">${ic('again')} Chirp the invite again</button>` : !G.mySeat && !full ? `<button class="btn alt" style="width:100%;margin-top:8px" data-act="lask">${ic('again')} Ask again now</button>` : '';
   return `<div class="home lobby"><div class="trim"></div><h1 class="mar" style="font-size:34px">Classic table</h1><p class="tag2">Two to four gem merchants. First to 15 points ends the round.</p>
    <div class="panel"><p style="margin-top:0;text-align:center">Game code<br><span class="code big">${G.gid}</span></p><p class="sub" style="text-align:center">${status}</p>
     ${rows}
     ${host ? `<div class="actions"><button class="btn gold" data-act="lstart" ${seated.length >= 2 ? '' : 'disabled'}>${seated.length >= 2 ? `Start with ${seated.length} players` : 'Waiting for players…'}</button></div>` : ''}
-    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="link">Connection</button><button class="btn alt" data-act="lleave">${host ? 'Cancel table' : 'Leave'}</button></div></div></div>`;
+    ${sndBtn}<div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="link">Connection</button><button class="btn alt" data-act="lleave">${host ? 'Cancel table' : 'Leave'}</button></div></div></div>`;
 }
 function cRulesHTML(){
   const g = (a, b) => `<span>${a}</span><span>${b}</span>`;
@@ -2374,15 +2428,26 @@ function helloLines(g){
   if (!g.started) return g.tag ? [P.msgQ(g, g.tag, g.me || myName)] : [];
   return ps.concat([P.msgG(g)]);
 }
-function sendG(g, lines){ if (!lines.length) return; if (g.net.internet) NET.publish(g.gid, lines); if (g.net.sound && SND.started && g === G) chirp(lines); }
+function sendG(g, lines, o){ if (!lines.length) return; if (g.net.internet) NET.publish(g.gid, lines); if (g.net.sound && SND.started && g === G) chirp(lines, o); }
 // Ask the host for a seat. The tag tells same-name phones apart; a seated phone never changes it, and one still asking
 // avoids any tag already seated under its name (those belong to other phones).
-function askSeat(g){
+// By sound, every phone at the table hears the host's chirp at the same moment, so the answers are spread out at random
+// (jitter) and wait for a quiet moment (polite); a lost request is repeated by lobbyTick below.
+function askSeat(g, jitter = 6600){
   if (!g.me) g.me = P.cleanName(myName) || 'Guest';
   const taken = Object.values(g.roster || {}).filter(r => r.n === g.me).map(r => r.t);
   if (!g.mySeat) for (let k = 0; k < 40 && (!g.tag || taken.includes(g.tag)); k++) g.tag = P.newTag();
-  g.sentQ = Date.now(); sendG(g, [P.msgQ(g, g.tag, g.me)]);
+  const ping = !!g.mySeat;   // a seated phone checking in; otherwise a request that a seat makes pointless
+  g.sentQ = Date.now(); sendG(g, [P.msgQ(g, g.tag, g.me)], {polite:true, jitter, gap:2600, still:() => !g.started && (ping || !g.mySeat)});
 }
+// By sound only: a phone still asking repeats its request 5-10 s after its last chirp (random, so phones drift apart),
+// and a seated phone checks in every 25-31 s, so it still starts if it missed the host's start chirp.
+function lobbyTick(){
+  const g = G;
+  if (!g || !CL(g) || g.started || g.role === 'host' || !g.net.sound || g.net.internet || !SND.started || SND.sending || SND.queued || !g.sentQ) return;
+  if (Date.now() - Math.max(g.sentQ, SND.lastSentAt) > (g.mySeat ? 25000 : 5000) + (g.qJit || 0)){ g.qJit = Math.random() * 5000; askSeat(g, 6600); render(); }
+}
+setInterval(lobbyTick, 1000);
 function becomeClassic(g){
   g.kind = 'c'; g.started = false; g.roster = g.roster || {}; g.names = {}; g.tag = g.tag || P.newTag(); g.me = g.me || P.cleanName(myName) || 'Guest';
   if (g === G) S = null;
@@ -2413,7 +2478,9 @@ function lobbyMsg(g, m, cur){
     const lines = helloLines(g);
     if (g.started){ const ch = checksOf(g); g.moves.forEach((c, i) => lines.push(P.msgM(g, i, ch[i]))); if (g.oneSeat) lines.push(P.msgX(g, g.oneSeat)); }
     if (g.mySeat && (prefs.alerts || g.sentA)) lines.push(P.msgA(g, g.mySeat, myKey()));
-    sendG(g, lines);
+    if (g.net.internet) NET.publish(g.gid, lines);
+    // by sound, before the start, the answer is just the asker's seat: a short chirp that everyone in the room overhears
+    if (g.net.sound && SND.started && g === G) chirp(!g.started && w ? [P.msgP(g, w)] : lines, {polite:true});
   } else if (m.type === 'P'){
     if (g.role === 'host' && !g.started) return;
     const old = R[m.seat];
@@ -2445,7 +2512,7 @@ function startTable(){
   G.roster = nr; G.n = seated.length; G.started = true; G.names = {}; Object.keys(nr).forEach(w => { G.names[w] = nr[w].n; });
   G.mySeat = G.hostSeat = EC.SEATS.find(w => nr[w].t === G.tag && nr[w].n === G.me) || 'A';
   const lines = helloLines(G); if (prefs.alerts) lines.push(P.msgA(G, G.mySeat, myKey()));
-  sendAll(lines); openGame(G.gid);
+  sendAll(lines, {polite:true}); openGame(G.gid);
 }
 
 // ---------- state changes & sync ----------
@@ -2509,8 +2576,8 @@ function openGame(gid){
     S = null; ui.home = false; ui.gate = null; ui.recap = null; ui.sheet = null; ui.csel = [];
     if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
     saveStore(); render();
-    if (G.role === 'host') sendAll(helloLines(G).concat(prefs.alerts ? [P.msgA(G, G.mySeat, myKey())] : []));
-    else if (!G.mySeat) askSeat(G);
+    if (G.role === 'host') sendAll(helloLines(G).concat(prefs.alerts ? [P.msgA(G, G.mySeat, myKey())] : []), {polite:true});
+    else if (!G.mySeat) askSeat(G, 6600);
     return;
   }
   S = decorate(safeReplay(G)); applied = G.moves.length;
@@ -2569,11 +2636,11 @@ function sendMove(i){
   if (G.net.sound && SND.started){ const lines = [m]; if (!CL() && G.role === 'join' && !G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd = true; } chirp(lines); }
   saveStore();
 }
-function chirp(lines){           // pack short messages into chirps of up to ~120 characters
+function chirp(lines, o){        // pack short messages into chirps of up to ~120 characters
   const out = []; let cur = '';
   for (const l of lines){ if (cur && cur.length + 1 + l.length > 120){ out.push(cur); cur = ''; } cur = cur ? cur + '\n' + l : l; }
   if (cur) out.push(cur);
-  out.forEach(p => SND.send(p)); G.sndLast = (G.sndLast || []).concat(out).slice(-3); saveStore();
+  out.forEach(p => SND.send(p, o)); G.sndLast = (G.sndLast || []).concat(out).slice(-3); saveStore();
 }
 function checksOf(g){ let s = P.fresh(g); const X = P.engOf(g); return g.moves.map(c => { s = X.apply(s, P.decode(s, c)); return P.check(s); }); }
 const hello = () => G.role === 'join' ? (G.hostSeat ? P.msgJ(G) : null) : P.msgN(G);
@@ -2584,7 +2651,7 @@ function fullSync(){
   if (G.mySeat && (prefs.alerts || G.sentA)) lines.push(P.msgA(G, G.mySeat, myKey()));
   return lines;
 }
-function sendAll(lines){ if (!lines.length) return; if (G.net.internet) NET.publish(G.gid, lines); if (G.net.sound && SND.started) chirp(lines); }
+function sendAll(lines, o){ if (!lines.length) return; if (G.net.internet) NET.publish(G.gid, lines); if (G.net.sound && SND.started) chirp(lines, o); }
 function sndLastLines(){   // what to re-chirp: the last chirps, or the invite plus the latest move
   if (G.sndLast && G.sndLast.length) return G.sndLast;
   const i = G.moves.length - 1, lines = helloLines(G);
@@ -2808,7 +2875,10 @@ document.addEventListener('click', ev => {
       if (prefs.coach && !prefs.seen.cprimer){ prefs.seen.cprimer = 1; savePrefs(); openSheet({k:'primer', n:0}); } break; }
     case 'kind': saveName(); ui.kind = d.k; LS.set('kind', ui.kind); ui.joinBox = false; render(); break;
     case 'lstart': startTable(); break;
-    case 'lkick': { const w = d.s; if (G.role !== 'host' || G.started || w === G.mySeat) break; delete G.roster[w]; delete G.names[w]; sendAll([P.msgP(G, w)]); saveStore(); render(); break; }
+    case 'lchirp': case 'lask': { const g = G, k = d.act;
+      const go = () => { if (G !== g) return; if (k === 'lask') askSeat(g, 0); else chirp(helloLines(g), {polite:true}); toastNow(k === 'lask' ? 'Asking again' : 'Chirping the invite', 'Hold the phones close, speaker toward microphone.'); };
+      if (SND.started) go(); else soundStartOrWarn().then(ok => { if (ok) go(); }); break; }
+    case 'lkick': { const w = d.s; if (G.role !== 'host' || G.started || w === G.mySeat) break; delete G.roster[w]; delete G.names[w]; sendAll([P.msgP(G, w)], {polite:true}); saveStore(); render(); break; }
     case 'lleave': { const g = G, host = g.role === 'host';
       ui.pending = () => { delete games[g.gid]; goHome(); };
       openSheet({k:'confirm', title:host ? 'Cancel this table?' : 'Leave this table?', text:host ? 'The lobby closes on this phone. Anyone who joined can delete it from their list.' : 'This phone gives up its seat request. The host can remove your seat.', ok:host ? 'Cancel table' : 'Leave'}); break; }

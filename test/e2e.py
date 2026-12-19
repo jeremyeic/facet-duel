@@ -13,6 +13,8 @@ Covers:
     an alert link for seat C that catches up and plays, one-phone mode and back
   * alerts: no push while the other phone has the game on screen; a push once it's hidden
   * relay: a dropped connection comes back by itself; a relay that forgot the game is refilled on reopen
+  * sound: a 4-player classic table set up by sound in a simulated room (Air below): chirps take time, a phone hears
+    nothing while it chirps, and two chirps that overlap are both lost. Every phone must get a seat and start.
 
 LIVE=https://jeremyeic.github.io/facet-duel/ runs the online sections (duel, classic online, alerts) against the
 published site and the real game relay.
@@ -83,10 +85,63 @@ def pump(rounds=40):
         last = sig
         if stable >= need: return
 
+# ---------- sound: a simulated room instead of speakers and microphones ----------
+# The page's SND uses window.__AIR when it exists. A chirp lasts about as long as a real ultrasonic one; a phone hears
+# it only if its microphone was open the whole time and nothing else was chirping at any moment of it (a collision
+# loses both). While a chirp is in the air, every listening phone is told the air is busy (its real microphone would
+# pick up the high-pitched energy).
+AIR_INIT = r'''
+window.__AIR = { _h:null, attach(h){ this._h = h; setInterval(() => window.__airBusy().then(b => { if (b) h.busy(); }), 50); }, mic(on){ window.__airMic(!!on); },
+  tx(text){ return window.__airTx(text).then(ms => new Promise(r => setTimeout(r, ms))); },
+  deliver(t){ this._h && this._h.hear(t); } };
+'''
+class Air:
+    def __init__(self): self.reset()
+    def reset(self): self.mics = {}; self.txs = []; self.ids = {}; self.log = []
+    def pid(self, page):
+        return self.ids.setdefault(page, len(self.ids))
+    def mic(self, source, on): self.mics.setdefault(self.pid(source['page']), []).append((time.time(), on))
+    def tx(self, source, text):
+        dur = 0.6 + 0.055 * len(text)      # ultrasonic-fast: about 1.4 s for a seat request, 5 s for a full table
+        self.txs.append({'src': self.pid(source['page']), 'text': text, 's': time.time(), 'e': time.time() + dur, 'done': False})
+        return int(dur * 1000)
+    def busy(self, source):
+        pid, now = self.pid(source['page']), time.time()
+        return any(t['s'] <= now < t['e'] and t['src'] != pid for t in self.txs)
+    def open_throughout(self, pid, s, e):
+        ev = self.mics.get(pid, []); state = False
+        for t, on in ev:
+            if t <= s: state = on
+            elif t <= e and not on: return False
+        return state
+    def step(self, pages):
+        now = time.time(); byid = {self.ids[p]: p for p in pages if p in self.ids and not p.is_closed()}
+        for t in self.txs:
+            if t['done'] or now < t['e'] + 0.05: continue
+            t['done'] = True
+            hit = any(o is not t and o['s'] < t['e'] and o['e'] > t['s'] for o in self.txs)
+            heard = []
+            for pid, pg in byid.items():
+                if pid == t['src'] or hit or not self.open_throughout(pid, t['s'], t['e']): continue
+                try: pg.evaluate('t => window.__AIR.deliver(t)', t['text']); heard.append(pid)
+                except Exception: pass
+            self.log.append((t['src'], t['text'].split('\n')[0][:1], 'collision' if hit else heard))
+AIR = Air()
+def air_wait(pgs, cond, limit=120):
+    # run the room until cond() holds; returns the seconds it took (or None)
+    t0 = time.time()
+    while time.time() - t0 < limit:
+        pgs[0].wait_for_timeout(100)
+        AIR.step(pgs)
+        if cond(): return round(time.time() - t0, 1)
+    return None
+
 errors = []
-def phone(browser, name, url=None):
+def phone(browser, name, url=None, air=False):
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
     ctx.add_init_script(INIT)
+    if air:
+        ctx.expose_binding('__airMic', AIR.mic); ctx.expose_binding('__airTx', AIR.tx); ctx.expose_binding('__airBusy', AIR.busy); ctx.add_init_script(AIR_INIT)
     ctx.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('fonts.googleapis', 'fonts.gstatic', 'jsdelivr')) else r.continue_())
     pg = ctx.new_page()
     pg.on('pageerror', lambda e, n=name: errors.append(f'{n}: {e}'))
@@ -417,6 +472,44 @@ with sync_playwright() as pw:
         nd.context.close()
     else: guest.context.close()
     nh.context.close()
+
+    # ===== 8. classic table set up by sound: 4 phones in one room =====
+    if not LIVE:
+        AIR.reset()
+        # three phones listen (Join by sound), then the host opens the table: all three hear the invite at once
+        sj = []
+        for n in ('Ivo', 'Jun', 'Kit'):
+            p = phone(browser, 'snd-' + n, air=True); p.fill('#myname', n); p.click('[data-act=kind][data-k=c]'); p.click('[data-act=joinsnd]')
+            p.wait_for_function('window.__FD.SND.started'); sj.append(p)
+        sh = phone(browser, 'snd-host', air=True)
+        sh.fill('#myname', 'Hana'); sh.click('[data-act=kind][data-k=c]'); sh.click('[data-act=hostsnd]')
+        sh.wait_for_function('window.__FD.G && window.__FD.SND.started'); clear(sh)
+        room = [sh] + sj
+        seats = lambda: [p.evaluate('window.__FD.G && window.__FD.G.mySeat') for p in sj]
+        took = air_wait(room, lambda: all(seats()), 150)
+        ok(took is not None, f'sound: all three joiners got a seat ({seats()}, air log {AIR.log[-12:]})')
+        if took: print(f'  sound: three joiners seated after {took} s; chirps {len(AIR.log)}, collisions {sum(1 for l in AIR.log if l[2] == "collision")}')
+        ok(sorted(seats() + ['A']) == ['A', 'B', 'C', 'D'], f'sound: four different seats ({seats()})')
+        air_wait(room, lambda: len(sh.evaluate('Object.keys(window.__FD.G.roster)')) == 4, 30)
+        ok(sh.evaluate("() => document.querySelector('[data-act=lstart]').textContent").startswith('Start with 4'), 'sound: the host can start with 4')
+        ok(sh.query_selector('[data-act=lchirp]') is not None, 'sound: the host has a Chirp the invite again button')
+        sh.click('[data-act=lstart]')
+        took = air_wait(room, lambda: all(p.evaluate('!!(window.__FD.G && window.__FD.G.started && window.__FD.S)') for p in sj), 120)
+        ok(took is not None, f'sound: every joiner started, missed start chirps included ({[p.evaluate("!!window.__FD.G.started") for p in sj]})')
+        for p in room: clear(p)
+        st = same(room, 'sound: the table after the start')
+        ok(st.get('n') == 4, f'sound: a table of 4 ({st})')
+        # a few moves by sound: each lands on every phone
+        for i in range(3):
+            a = state(sh); mover = next(p for p in room if state(p).get('seat') == a['turn']); clear(mover)
+            want = a['moves'] + 1; act(mover, legal_move(mover))
+            air_wait(room, lambda: all(state(p).get('moves', 0) >= want for p in room), 40)
+        before = len(errors); fails0 = fails
+        same(room, 'sound: after three moves by sound')
+        if fails != fails0: print('  air:', AIR.log)
+        quiet = [l for l in AIR.log if l[2] != 'collision']
+        ok(all(len(l[2]) >= 1 for l in quiet), 'sound: every chirp that did not collide was heard')
+        for p in room: p.context.close()
 
     browser.close()
 

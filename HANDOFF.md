@@ -42,6 +42,7 @@ turn alerts skipped while the other player has the game on screen). See Relay an
 - UI pass for both modes: cost pips in rows of three that never leave the card, crowns in the card band, decks drawn
   as stacks of card backs (thicker when fuller, tinted by level), opaque blurred top bar, one-line player headers,
   overlays keep still on re-render instead of replaying their entrance animation, faint gem watermark on cards.
+- 2026-12-19: sound fixes for a 4-phone classic lobby (see Sound and Taking turns below), e2e section 8.
 - Later the same day: gem tray (classic: gem bank) moved above the shelf; owned cards drawn as piles per colour
   (`pileHTML`); shelf cards keep the "tokens short" tag for your seat when it isn't your turn; turn bar has labelled
   Undo and Log buttons (`tbarTools`); sheet titles leave room for the sticky close button.
@@ -67,7 +68,7 @@ Last feature batch (Dec 1):
 | `test/engine.test.js` | Duel rules engine, encode/decode fuzz, checksums (about 4.3 million checks). |
 | `test/classic.test.js` | Classic rules: card set, setup per player count, 600 random games with conservation invariants, end-of-round and tie-breaks, rule edges, take-back, protocol round trips, L/Q/P/G parsing, balance stats (about 10.8 million checks). |
 | `test/run_jsc.py` | Runs the two engine suites under macOS's built-in JavaScriptCore (`jsc`), no Node needed: `python3 test/run_jsc.py [files]`. |
-| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner asked which player then Just watch, a new phone taking over seat B and playing its turn, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery, and a new phone taking over a duel by code (host side mid-game; after the relay forgot, the guest side). `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. |
+| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner asked which player then Just watch, a new phone taking over seat B and playing its turn, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery, and a new phone taking over a duel by code (host side mid-game; after the relay forgot, the guest side). `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. Section 8 sets up a 4-phone classic table by sound in a simulated room (`window.__AIR`; overlapping chirps are both lost). |
 | `test/ui.test.js` | Playwright, 390x844, two contexts = two phones, against a mock ntfy. Five sections, listed below. **Stale since the relay switch (2026-12-12):** its mock is ntfy (SSE); it needs `window.__RELAY` and a WebSocket mock like `test/mock_relay.py` before it can pass again. |
 | `test/sound.test.js` | Two phones by sound, using real ggwave WAV files as fake microphones. |
 | `test/harness.js` | Static server + mock ntfy (topic POST + SSE, root JSON POST recorded as `srv.alerts`, `srv.clearRelay()`), `newPhone()` (supports `persistentDir`), console-error watcher. Stale since the relay switch, see above. |
@@ -145,6 +146,16 @@ Test gotchas:
   (at most once per 30 s). `ui.quietUntil` (about 5 s, extended while messages arrive) makes `syncCurrent` apply
   moves without flash, vibration, recap or animations.
 - **Sound:** ggwave 0.4.0 from jsDelivr with an SRI hash, 48 kHz decode, chirps played through an `<audio>` element.
+  iPhone routing (2026-12-19): while listening, `navigator.audioSession.type = 'play-and-record'`; before each chirp the
+  mic is closed, the type set to `'playback'`, 700 ms allowed for the switch, and the chirp starts with 250 ms of
+  silence. With `'auto'` while listening, replies sent after the mic had been on a while came out of the earpiece
+  (Jeremy's 4-phone classic lobby; WebKit bugs 218012, 236219, 295889). Not verified on a real iPhone by Claude.
+- **Taking turns by sound:** every chirp waits until the air has been quiet 1.2 s (nothing decoded, and no
+  high-pitched energy on the mic: `sense()`, second-difference energy 10x over a rising floor). Automatic lobby chirps
+  are polite: after the quiet they wait a random jitter and check again (seat requests: 2.6 s quiet + 0-6 slots of 1.1 s;
+  host replies: 1.2 s quiet, no slots, and only the asker's `P` line before the start). A phone still asking repeats
+  its `Q` 5-10 s after its last chirp; a seated phone checks in every 25-31 s until the start (`lobbyTick`). Lobby
+  buttons: host "Chirp the invite again", guest "Ask again now". Tests replace speaker and mic with `window.__AIR`.
 - **Storage:** localStorage keys `facet.games`, `facet.cur`, `facet.name`, `facet.prefs` (alerts, alertKey, recap,
   flash and other settings), `fd.snd` (sound settings). On iPhone the Home Screen app and Safari/Chrome have separate
   storage, so they are two copies kept in step by the relay.
@@ -181,8 +192,8 @@ from the shell reached github.io and the relay on 2026-12-12).
 - Phones on a build from before 2026-12-12 (ntfy) and after (relay) can't see each other: reload both once.
 - Alerts sent before Dec 1 carry the old plain link.
 - Not tested on real hardware by Claude: sound between two physical phones, tapping a real ntfy notification on iPhone.
-- Classic table by sound uses the same paths as the duel (lobby lines are chirped) but has only been checked in code,
-  not with real chirps. Three or four phones chirping at once may collide; internet is the reliable route for 3+.
+- Classic table by sound: tested only in the simulated room (`test/e2e.py` section 8, where overlapping chirps are
+  both lost): 3 guests get seats in roughly 25-55 s. Internet is still the reliable route for 3+ phones.
 - Two same-name guests asking for a seat in the same instant pick their tag before seeing each other, so they clash
   1 time in 36 (both would think they hold one seat). Joining one after the other is always fine.
 - The Node suites (`ui.test.js`, `sound.test.js`) were not re-run in the 2026-12-12 session (no Node on that Mac);
