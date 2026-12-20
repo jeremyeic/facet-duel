@@ -102,9 +102,11 @@ class Air:
         return self.ids.setdefault(page, len(self.ids))
     def mic(self, source, on): self.mics.setdefault(self.pid(source['page']), []).append((time.time(), on))
     def tx(self, source, text):
-        dur = 0.6 + 0.055 * len(text)      # ultrasonic-fast: about 1.4 s for a seat request, 5 s for a full table
-        self.txs.append({'src': self.pid(source['page']), 'text': text, 's': time.time(), 'e': time.time() + dur, 'done': False})
-        return int(dur * 1000)
+        # the sound starts after the chirp's silent lead-in (0.25 s) and the player's start-up (up to 0.15 s)
+        lead, dur = 0.25 + random.random() * 0.15, 0.6 + 0.055 * len(text)    # ultrasonic-fast: about 1.4 s for a seat request
+        s = time.time() + lead
+        self.txs.append({'src': self.pid(source['page']), 'text': text, 's': s, 'e': s + dur, 'done': False})
+        return int((lead + dur) * 1000)
     def busy(self, source):
         pid, now = self.pid(source['page']), time.time()
         return any(t['s'] <= now < t['e'] and t['src'] != pid for t in self.txs)
@@ -487,7 +489,9 @@ with sync_playwright() as pw:
         room = [sh] + sj
         seats = lambda: [p.evaluate('window.__FD.G && window.__FD.G.mySeat') for p in sj]
         took = air_wait(room, lambda: all(seats()), 150)
-        ok(took is not None, f'sound: all three joiners got a seat ({seats()}, air log {AIR.log[-12:]})')
+        ok(took is not None and took <= 120, f'sound: all three joiners got a seat within 2 minutes ({took} s, {seats()}, air log {AIR.log[-12:]})')
+        hits = sum(1 for l in AIR.log if l[2] == 'collision')
+        ok(hits * 3 <= len(AIR.log), f'sound: at most a third of the chirps collide ({hits} of {len(AIR.log)})')
         if took: print(f'  sound: three joiners seated after {took} s; chirps {len(AIR.log)}, collisions {sum(1 for l in AIR.log if l[2] == "collision")}')
         ok(sorted(seats() + ['A']) == ['A', 'B', 'C', 'D'], f'sound: four different seats ({seats()})')
         air_wait(room, lambda: len(sh.evaluate('Object.keys(window.__FD.G.roster)')) == 4, 30)

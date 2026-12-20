@@ -43,6 +43,8 @@ turn alerts skipped while the other player has the game on screen). See Relay an
   as stacks of card backs (thicker when fuller, tinted by level), opaque blurred top bar, one-line player headers,
   overlays keep still on re-render instead of replaying their entrance animation, faint gem watermark on cards.
 - 2026-12-19: sound fixes for a 4-phone classic lobby (see Sound and Taking turns below), e2e section 8.
+- 2026-12-20: slots line up on every phone and are 1.4 s, a phone's own chirp counts as noise for its next one, a 30 s
+  cap on waiting; the same `SND` block copied to the five other sound games (Marvels' grand table uses seat slots).
 - Later the same day: gem tray (classic: gem bank) moved above the shelf; owned cards drawn as piles per colour
   (`pileHTML`); shelf cards keep the "tokens short" tag for your seat when it isn't your turn; turn bar has labelled
   Undo and Log buttons (`tbarTools`); sheet titles leave room for the sticky close button.
@@ -150,12 +152,19 @@ Test gotchas:
   mic is closed, the type set to `'playback'`, 700 ms allowed for the switch, and the chirp starts with 250 ms of
   silence. With `'auto'` while listening, replies sent after the mic had been on a while came out of the earpiece
   (Jeremy's 4-phone classic lobby; WebKit bugs 218012, 236219, 295889). Not verified on a real iPhone by Claude.
-- **Taking turns by sound:** every chirp waits until the air has been quiet 1.2 s (nothing decoded, and no
-  high-pitched energy on the mic: `sense()`, second-difference energy 10x over a rising floor). Automatic lobby chirps
-  are polite: after the quiet they wait a random jitter and check again (seat requests: 2.6 s quiet + 0-6 slots of 1.1 s;
-  host replies: 1.2 s quiet, no slots, and only the asker's `P` line before the start). A phone still asking repeats
-  its `Q` 5-10 s after its last chirp; a seated phone checks in every 25-31 s until the start (`lobbyTick`). Lobby
-  buttons: host "Chirp the invite again", guest "Ask again now". Tests replace speaker and mic with `window.__AIR`.
+- **Taking turns by sound:** every chirp waits until the air has been quiet 1.2 s: nothing decoded, no high-pitched
+  energy on the mic (`sense()`, second-difference energy 10x over a rising floor), and its own last chirp over.
+  Automatic lobby chirps are polite and then take a random slot (seat requests: 2.6 s quiet + one of 6 slots of 1.4 s;
+  host replies: 1.2 s quiet, no slot, and only the asker's `P` line before the start). Slots count from the moment the
+  air went quiet, so they line up on every phone; a slot (1.4 s) is longer than the time from deciding to chirp until
+  the sound starts (700 ms switch + 250 ms lead-in + the player's start-up), so only phones in the same slot collide.
+  `SND.send(text, {slot, frame})` gives a seat a fixed slot instead (Marvels' grand table, rotated after the last move
+  heard). Waiting stops after 15 s (polite) / 4 s (others) without a chirp heard, and after 30 s in all. A phone still
+  asking repeats its `Q` 5-10 s after its last chirp; a seated phone checks in every 25-31 s until the start
+  (`lobbyTick`). Lobby buttons: host "Chirp the invite again", guest "Ask again now". Tests replace speaker and mic
+  with `window.__AIR` (chirps start 0.25-0.4 s after they're sent, like a real lead-in). The same `SND` block is in
+  blackwire-duel, marvels-duel, nine-cairns, saltmarket and windvale (only its storage key differs): change it here
+  and copy it there.
 - **Storage:** localStorage keys `facet.games`, `facet.cur`, `facet.name`, `facet.prefs` (alerts, alertKey, recap,
   flash and other settings), `fd.snd` (sound settings). On iPhone the Home Screen app and Safari/Chrome have separate
   storage, so they are two copies kept in step by the relay.
@@ -193,7 +202,8 @@ from the shell reached github.io and the relay on 2026-12-12).
 - Alerts sent before Dec 1 carry the old plain link.
 - Not tested on real hardware by Claude: sound between two physical phones, tapping a real ntfy notification on iPhone.
 - Classic table by sound: tested only in the simulated room (`test/e2e.py` section 8, where overlapping chirps are
-  both lost): 3 guests get seats in roughly 25-55 s. Internet is still the reliable route for 3+ phones.
+  both lost, and chirps start after a realistic lead-in): 3 guests get seats in roughly 30-60 s (Marvels' grand table
+  50-80 s). Internet is still the reliable route for 3+ phones.
 - Two same-name guests asking for a seat in the same instant pick their tag before seeing each other, so they clash
   1 time in 36 (both would think they hold one seat). Joining one after the other is always fine.
 - The Node suites (`ui.test.js`, `sound.test.js`) were not re-run in the 2026-12-12 session (no Node on that Mac);
