@@ -158,8 +158,10 @@ Test gotchas:
   host replies: 1.2 s quiet, no slot, and only the asker's `P` line before the start). Slots count from the moment the
   air went quiet, so they line up on every phone; a slot (1.4 s) is longer than the time from deciding to chirp until
   the sound starts (700 ms switch + 250 ms lead-in + the player's start-up), so only phones in the same slot collide.
-  `SND.send(text, {slot, frame})` gives a seat a fixed slot instead (Marvels' grand table, rotated after the last move
-  heard). Waiting stops after 15 s (polite) / 4 s (others) without a chirp heard, and after 30 s in all. A phone still
+  `SND.send(text, {slot, frame})` gives a seat a fixed slot instead (Marvels' grand table in play: each
+  person's seat has its own slot, so seated phones never chirp together). A move someone tapped stops waiting
+  4 s after the last chirp heard; polite chirps keep waiting through busy air (collided chirps can't be decoded but
+  are real traffic); nothing waits more than 30 s. A phone still
   asking repeats its `Q` 5-10 s after its last chirp; a seated phone checks in every 25-31 s until the start
   (`lobbyTick`). Lobby buttons: host "Chirp the invite again", guest "Ask again now". Tests replace speaker and mic
   with `window.__AIR` (chirps start 0.25-0.4 s after they're sent, like a real lead-in). The same `SND` block is in
