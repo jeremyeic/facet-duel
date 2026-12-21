@@ -62,7 +62,7 @@ INIT = r'''
   window.__alerts = [];
   window.fetch = (url, o) => {
     url = String(url);
-    if (url.startsWith('https://ntfy.sh')){ try { window.__alerts.push(JSON.parse(o.body)); } catch (e){} return Promise.resolve(new Response('{}', {status:200})); }
+    if (url.startsWith('https://ntfy.sh') || /\/alert$/.test(url)){ try { window.__alerts.push(JSON.parse(o.body)); } catch (e){} return Promise.resolve(new Response('{}', {status:200})); }
     return realFetch(url, o);
   };
   window.__hide = h => { Object.defineProperty(document, 'visibilityState', {configurable:true, get:() => h ? 'hidden' : 'visible'}); Object.defineProperty(document, 'hidden', {configurable:true, get:() => !!h}); document.dispatchEvent(new Event('visibilitychange')); };
