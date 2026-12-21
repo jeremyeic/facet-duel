@@ -29,6 +29,14 @@ games, rematch, offline PWA, and ntfy push alerts when it's your turn.
 
 Everything the brief and follow-up requests asked for is built, published and passing tests. No known open bugs.
 
+2026-12-20: Nearby play, only inside the Games iPhone app (`~/Documents/Games/games-ios`, brief in its
+`nearby/BRIEF.md`). The `NEAR` block at the end of the NET section is a copy of `games-ios/nearby/near.js`: never edit
+it by hand, re-copy it with `games-ios/tools/near_copy.py`. It wraps `NET`, so a game marked nearby (`NEAR.mark`)
+talks to the app instead of the relay. Host nearby / Join nearby on the home screen (duel and Classic table), rematches,
+invites and "Play on two/more phones" stay nearby; no ntfy alerts in nearby games. On the website `NEAR.on` is false
+and nothing changes. Tests: `games-ios/tests/desktop/nearby_desktop.py facet` (duel) and `facet_extra.py` (Classic
+table, 2-4 devices).
+
 2026-12-13: joining by code on a phone that doesn't have the game reads the game first (see Joining by code below):
 a fresh duel invite joins as the guest as before; a duel under way, or a classic table that has started, asks "Which
 player are you?" and that phone takes over the player's side (classic also offers Just watch).
