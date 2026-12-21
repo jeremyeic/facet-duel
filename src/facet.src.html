@@ -1809,6 +1809,7 @@ function homeHTML(){
 
 // ---------- overlays (modal layer) ----------
 function renderLayer(){
+  nearPrimer();
   const L = $('#layer'); let h = '';
   if (S && !ui.home){
     h += turnbarHTML();
@@ -2968,6 +2969,15 @@ function refreshSync(){ const el = document.querySelector('.syncw'); if (el) el.
 
 // ---------- events ----------
 function openSheet(s){ ui.sheet = s; renderLayer(); }
+// In the app the tutorial waits for your first game (on the home screen it would cover ‹ All games). Hosting and
+// one-device games open it themselves; this shows it to someone whose first game is a friend's, once it's on screen
+// and nothing else is (a notice such as "Connected", the pass-the-device screen, a table's lobby).
+// It waits a moment and looks again, since a notice often comes just after the game appears.
+let nearPrimerT = 0;
+function nearPrimerKey(){ if (!NEAR.on || !prefs.coach || ui.sheet || ui.home || !S || !G || !G.mySeat || ui.gate || ui.toastQ.length || S.phase === 'over' || (CL() && !G.started)) return null;
+  const k = CL() ? 'cprimer' : 'primer'; return prefs.seen[k] ? null : k; }
+function nearPrimer(){ if (nearPrimerT || !nearPrimerKey()) return;
+  nearPrimerT = setTimeout(() => { nearPrimerT = 0; const k = nearPrimerKey(); if (!k) return; prefs.seen[k] = 1; savePrefs(); openSheet({k:'primer', n:0}); }, 700); }
 function closeSheet(){ ui.sheet = null; renderLayer(); }
 function saveName(){ const el = $('#myname'); if (el){ myName = P.cleanName(el.value); LS.set('name', myName); } const e2 = $('#name2'); if (e2) LS.set('name2', P.cleanName(e2.value) || 'Player 2'); }
 function hostGame(via){
@@ -3207,7 +3217,7 @@ function fromLink(){
   } catch (e){ return null; }
 }
 { const linked = fromLink(); if (linked){ openGame(linked); toastNow('Catching up', 'Fetching every move of game ' + linked + ' over the internet. You can play from here; your other copy catches up next time it opens.'); prefs.seen.primer = 1; savePrefs(); } else {
-  const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }
+  const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur && !NEAR.on){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }   // in the app the tutorial opens with the first game, so it doesn't cover ‹ All games
 }
 /*@@UI-END@@*/
 </script>
