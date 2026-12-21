@@ -1031,8 +1031,8 @@ return {encode, decode, replay, fresh, engOf, isClassic, check, shortHash, state
 // ===== TRANSPORTS: internet relay (the game relay, a small Cloudflare Worker) and sound (ggwave) =====
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Moves go to the game relay (Games/relay/worker.js): POST to send, a WebSocket to receive, the same message shape as
-// ntfy. It keeps a game's messages for 30 days after its last one and has no daily limit. Turn alerts still go through
-// ntfy.sh (NET.alert); pushTurn skips one when NET.here(seat) says that player is looking at the game.
+// ntfy. It keeps a game's messages for 30 days after its last one and has no daily limit. Turn alerts go to ntfy.sh
+// through the relay's /alert (NET.alert); pushTurn skips one when NET.here(seat) says that player is looking at the game.
 const NET = (() => {
   const BASE = (typeof self !== 'undefined' && self.__RELAY) || 'https://game-relay.jeremyeichhorn.workers.dev';
   const WSBASE = BASE.replace(/^http/, 'ws');
@@ -1106,10 +1106,10 @@ const NET = (() => {
     flushing = false; emit();
   }
   // Push alert to a player's personal topic on ntfy.sh (they subscribe to it in the ntfy app). Best effort, retried once.
-  const ALERT_BASE = 'https://ntfy.sh';
+  // It goes through the relay's /alert, which passes it on: ntfy.sh refuses posts sent straight from a web page (403).
   async function alert(key, o){
     const body = JSON.stringify(Object.assign({topic:'fda-' + key}, o));
-    for (let k = 0; k < 2; k++){ try { const r = await fetch(ALERT_BASE + '/', {method:'POST', body}); if (r.ok) return true; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
+    for (let k = 0; k < 2; k++){ try { const r = await fetch(BASE + '/alert', {method:'POST', body}); if (r.ok) return true; if (r.status === 400 || r.status === 403 || r.status === 413) return false; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
     return false;
   }
   addEventListener('online', () => { flush(); tries = 0; later(); });
