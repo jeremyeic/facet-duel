@@ -2028,7 +2028,7 @@ function menuHTML(){
    <div class="row"><span>“Pass the phone” screen</span><button class="switch ${prefs.gate ? 'on' : ''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
    <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash ? 'on' : ''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
    <div class="row"><span>Turn recap<br><small class="sub">What changed for each player last turn</small></span><button class="switch ${prefs.recap ? 'on' : ''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
-   <div class="row"><span>Push alerts on this phone<br><small class="sub">ntfy app notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>
+   ${G && NEAR.has(G.gid) ? '' : `<div class="row"><span>Push alerts on this phone<br><small class="sub">ntfy app notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>`}
    <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
    ${net ? '' : `<h3 class="mar">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${(CL() ? S.seats : ['A','B']).map((w, i) => `<input type="text" id="rn${w}" maxlength="8" value="${nm(w)}" aria-label="Player ${i + 1} name">`).join('')}</div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
    <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
@@ -2843,7 +2843,7 @@ function onText(text, via, time){
   }
   else if (m.type === 'X'){ if (g.oneSeat !== m.seat){ g.oneSeat = m.seat; g.hadX = true; changed = true; if (cur && g.mySeat && g.mySeat !== m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
   else if (m.type === 'Y'){ if (g.oneSeat){ g.oneSeat = null; changed = true; if (cur && g.mySeat) toastNow('Two phones again', 'Normal turns resume.'); } }
-  else if (m.type === 'A'){ if (m.seat !== g.mySeat && (g.alert = g.alert || {})[m.seat] !== m.key){ g.alert[m.seat] = m.key; summarize(g); LS.set('games', games); if (cur){ renderLayer(); if (m.key && g.mySeat) toastNow('Push alerts on', `${esc(g.names[m.seat])}’s phone will get an ntfy alert when it’s their turn.`); } } return; }
+  else if (m.type === 'A'){ if (m.seat !== g.mySeat && (g.alert = g.alert || {})[m.seat] !== m.key){ g.alert[m.seat] = m.key; summarize(g); LS.set('games', games); if (cur){ renderLayer(); if (m.key && g.mySeat && !NEAR.has(g.gid)) toastNow('Push alerts on', `${esc(g.names[m.seat])}’s phone will get an ntfy alert when it’s their turn.`); } } return; }
   if (!changed) return;
   if (cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games', games); }
 }
