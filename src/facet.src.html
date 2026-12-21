@@ -1110,6 +1110,7 @@ const NET = (() => {
   // Push alert to a player's personal topic on ntfy.sh (they subscribe to it in the ntfy app). Best effort, retried once.
   // It goes through the relay's /alert, which passes it on: ntfy.sh refuses posts sent straight from a web page (403).
   async function alert(key, o){
+    if (NEAR.has(NET.gid)) return NEAR.alert(Object.assign({topic:'fda-' + key}, o));   // a nearby game's alert goes through the app
     const body = JSON.stringify(Object.assign({topic:'fda-' + key}, o));
     for (let k = 0; k < 2; k++){ try { const r = await fetch(BASE + '/alert', {method:'POST', body}); if (r.ok) return true; if (r.status === 400 || r.status === 403 || r.status === 413) return false; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
     return false;
@@ -1402,9 +1403,47 @@ const NEAR = (() => {
     sent(gid, id){ (own[gid] = own[gid] || new Set()).add(id); },
     reply(id, v){ const w = waits[id]; delete waits[id]; if (w) w(v); },
     rooms(list){ rooms = list || []; if (onRooms) onRooms(rooms); },
-    shown(){ hello(); }
+    shown(){ hello(); },
+    alerts(st){ alertState = st || alertState; note = ''; drawAlerts(); }
   };
-  if (on && typeof document !== 'undefined') document.addEventListener('visibilitychange', hello);
+  if (on && typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { hello(); if (shown()) tellAlerts(false); });
+
+  // ----- Turn alerts in the app: iPhone notifications, no ntfy app needed -----
+  // The game says where its alerts go (alertTopic: its own alert topic, or '' when they're off). The app registers this
+  // device for that topic with the relay, which then sends the other player's alert here as a push. A nearby game's
+  // alert goes straight to the other device while it's connected (which shows it unless the game is on its screen),
+  // and through the relay when it isn't (NEAR.alert).
+  let alertTopic = () => '', alertState = {perm: 'ask'}, note = '';
+  // ask: this is a good moment for iOS's "Allow notifications?" question (a two-device game opened, or alerts turned on)
+  function tellAlerts(ask){
+    if (!on || !app) return;
+    try { app.postMessage({op: 'alerts', topic: alertTopic() || '', gid: NET.gid || '', ask: !!ask}); } catch (_) {}
+  }
+  function alertsInner(){
+    if (!alertTopic()) return '';
+    const btn = (k, t) => `<div class="actions"><button class="btn alt" data-near="${k}">${t}</button></div>`;
+    if (alertState.perm === 'denied') return '<p class="sub" style="margin:0">Notifications are off for Pocket Table on this device.</p>' + btn('settings', 'Open Settings');
+    if (alertState.perm !== 'granted') return '<p class="sub" style="margin:0">This device hasn’t allowed notifications yet.</p>' + btn('ask', 'Allow notifications');
+    return `<p class="sub" style="margin:0">${note || 'Alerts need internet. A nearby game can also reach you without it, but only for about half a minute after you leave the app.'}</p>` + btn('test', 'Send a test');
+  }
+  function drawAlerts(){ if (typeof document !== 'undefined') document.querySelectorAll('.nearalerts').forEach(e => { e.innerHTML = alertsInner(); }); }
+  async function testAlert(){
+    note = 'Sending…'; drawAlerts();
+    let ok = false, why = 'Check the internet connection and try again.';
+    try {
+      const r = await fetch(NET.BASE + '/alert', {method: 'POST', body: JSON.stringify({topic: alertTopic(), title: 'Turn alerts work', message: 'You’ll get one like this when it’s your turn.'})});
+      const d = await r.json().catch(() => ({}));
+      ok = r.ok && d.via === 'push'; if (!ok && r.ok) { why = 'This device isn’t registered yet. Try again in a minute.'; tellAlerts(false); }
+    } catch (_) {}
+    note = ok ? 'Sent. It should arrive in a few seconds.' : 'That didn’t work. ' + why; drawAlerts();
+  }
+  if (on && typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-near]'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault();
+    if (b.dataset.near === 'test') testAlert();
+    else if (b.dataset.near === 'ask') tellAlerts(true);
+    else if (b.dataset.near === 'settings') { try { app.postMessage({op: 'settings'}); } catch (_) {} }
+  }, true);
   if (on) {
     // NET sends each call on: a nearby game's to the app, any other game's to the relay as before.
     const d = k => Object.getOwnPropertyDescriptor(NET, k);
@@ -1412,11 +1451,13 @@ const NEAR = (() => {
       status: d('status').get, pending: d('pending').get, lastErr: d('lastErr').get, gid: d('gid').get,
       onText: d('onText').set, onStatus: d('onStatus').set, me: d('me').set};
     Object.defineProperties(NET, {
-      connect: {value: gid => { if (gids.has(gid)) { R.disconnect(); open(gid); } else { close(); R.connect(gid); } }},
-      disconnect: {value: () => { close(); R.disconnect(); }},
+      connect: {value: gid => { if (gids.has(gid)) { R.disconnect(); open(gid); } else { close(); R.connect(gid); } tellAlerts(true); }},
+      disconnect: {value: () => { close(); R.disconnect(); tellAlerts(false); }},
       publish: {value: (gid, lines) => gids.has(gid) ? publish(gid, lines) : R.publish(gid, lines)},
       history: {value: gid => gids.has(gid) ? history(gid) : R.history(gid)},
-      here: {value: seat => cur ? !!(seat && here[seat]) : R.here(seat)},
+      // The games ask this only to skip an alert to someone who's looking. For a nearby game, never skip: the other device
+      // gets every alert at no cost, and it alone knows whether the game is on its screen this instant.
+      here: {value: seat => cur ? false : R.here(seat)},
       status: {get: () => cur ? status : R.status()},
       pending: {get: () => cur ? 0 : R.pending()},
       lastErr: {get: () => cur ? '' : R.lastErr()},
@@ -1436,11 +1477,19 @@ const NEAR = (() => {
     browse(f){ onRooms = f; post({op: 'browse', on: !!f}); },
     get rooms(){ return rooms; },
     get peers(){ return peers; },
+    here: seat => !!here[seat],     // is that seat's player looking at the open nearby game, as last heard (tests)
     get status(){ return status; },
     // describe(gid) -> the label other devices see in their Join nearby list, e.g. "Ana vs Guest"
     set describe(f){ describe = f || (() => ''); },
     relabel(){ if (cur) post({op: 'label', gid: cur, label: describe(cur) || ''}); },
     home(){ try { app.postMessage({op: 'home'}); } catch (_) {} },
+    // Turn alerts (above). alertsDefault() is true once, the first time this game runs in the app: alerts start on there.
+    alertsDefault(){ if (!on) return false; try { if (localStorage.getItem('near.alerts')) return false; localStorage.setItem('near.alerts', '1'); return true; } catch (_) { return false; } },
+    set alertTopic(f){ alertTopic = f || (() => ''); tellAlerts(false); },
+    alertsChanged(){ note = ''; tellAlerts(true); },
+    alertsBox: () => `<div class="nearalerts">${alertsInner()}</div>`,
+    // Send a nearby game's turn alert: o is the relay's alert shape {topic, title, message, click}
+    alert(o){ if (cur) post({op: 'alert', gid: cur, alert: o}); return Promise.resolve(true); },
     // Words for the game's status lines
     word: gid => on && gids.has(gid) ? 'Nearby' : 'Online',
     short(){ return status === 'online' ? 'Nearby' : status === 'denied' ? 'Nearby off' : 'Waiting'; },
@@ -1797,7 +1846,7 @@ function homeHTML(){
     ${ui.nearBox ? `<div class="joinbox"><label>Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>` : ''}
     ${ui.joinBox ? `<div class="joinbox"><label for="jcode">Game code: join a game, or carry on one of yours on this phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn gold" data-act="joingo" style="flex:none">Join</button></div></div>` : ''}
     ${ui.joinBox && cl ? '<p class="sub" style="margin:6px 0 0">Joining works the same for both games: type the code from the host’s phone.</p>' : ''}
-    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone${cl ? '<small>2 to 4 players share this phone</small>' : ''}</button><button class="btn alt" data-act="alerts" id="homealerts">${ic('bell')} Turn alerts: ${prefs.alerts ? 'on' : 'off'}<small>${prefs.alerts ? 'ntfy push when it’s your turn, in every two-phone game' : 'Get an ntfy push when it’s your turn'}</small></button></div>
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone${cl ? '<small>2 to 4 players share this phone</small>' : ''}</button><button class="btn alt" data-act="alerts" id="homealerts">${ic('bell')} Turn alerts: ${prefs.alerts ? 'on' : 'off'}<small>${NEAR.on ? 'A notification when it’s your turn' : prefs.alerts ? 'ntfy push when it’s your turn, in every two-phone game' : 'Get an ntfy push when it’s your turn'}</small></button></div>
     ${cl ? '' : `<details class="adv"><summary>Options</summary>
      <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat === 'A' ? 'on' : ''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat === 'B' ? 'on' : ''}">Player 2</button></div>
      <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2', 'Player 2'))}" autocomplete="off">
@@ -1996,6 +2045,9 @@ function goalsSheet(){
    <table class="score"><tr><th></th><th>Points</th><th>Crowns</th><th>Best colour</th></tr>${row('A')}${row('B')}</table>`;
 }
 function alertsSheet(){
+  if (NEAR.on) return `<h2 class="mar">Turn alerts</h2><p>A notification when the other player hands you the turn, even with the app closed. Also when the game ends.</p>
+   <div class="row"><span><b>Alerts on this device</b><br><small class="sub">Applies to every game of Facet Duel on this device</small></span><button class="switch ${prefs.alerts ? 'on' : ''}" data-act="talerts" aria-label="Turn alerts"></button></div>
+   ${NEAR.alertsBox()}`;
   const t = 'fda-' + prefs.alertKey;
   return `<h2 class="mar">Turn alerts</h2><p>Get a phone notification from the free <b>ntfy</b> app when the other phone hands you the turn, even with the game closed. Also when the game ends.</p>
    <div class="row"><span><b>Alerts on this phone</b><br><small class="sub">Applies to all your two-phone games</small></span><button class="switch ${prefs.alerts ? 'on' : ''}" data-act="talerts" aria-label="Push alerts"></button></div>
@@ -2029,7 +2081,7 @@ function menuHTML(){
    <div class="row"><span>“Pass the phone” screen</span><button class="switch ${prefs.gate ? 'on' : ''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
    <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash ? 'on' : ''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
    <div class="row"><span>Turn recap<br><small class="sub">What changed for each player last turn</small></span><button class="switch ${prefs.recap ? 'on' : ''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
-   ${G && NEAR.has(G.gid) ? '' : `<div class="row"><span>Push alerts on this phone<br><small class="sub">ntfy app notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>`}
+   <div class="row"><span>Push alerts on this phone<br><small class="sub">${NEAR.on ? 'A' : 'ntfy app'} notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>
    <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
    ${net ? '' : `<h3 class="mar">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${(CL() ? S.seats : ['A','B']).map((w, i) => `<input type="text" id="rn${w}" maxlength="8" value="${nm(w)}" aria-label="Player ${i + 1} name">`).join('')}</div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
    <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
@@ -2051,7 +2103,7 @@ function linkSheet(){
    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="stest" ${SND.started ? '' : 'disabled'}>Test speaker</button><button class="btn alt" data-act="resendsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Resend by sound</button></div>
    <button class="btn alt" style="width:100%;margin-top:8px" data-act="fullsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Send the whole game by sound</button>
    <p class="diag" id="diag">${esc(SND.diag(' · move #' + G.moves.length))}</p></details>` : ''}
-   ${NEAR.has(G.gid) ? '' : `<div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${(CL() ? EC.SEATS.filter(w => (G.names || {})[w] && w !== G.mySeat) : [E.opp(G.mySeat || 'A')]).map(w => `${esc((G.names || {})[w] || w)}: ${(G.alert || {})[w] ? 'on' : 'off'}`).join(' · ')}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>`}
+   <div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${(CL() ? EC.SEATS.filter(w => (G.names || {})[w] && w !== G.mySeat) : [E.opp(G.mySeat || 'A')]).map(w => `${esc((G.names || {})[w] || w)}: ${(G.alert || {})[w] ? 'on' : 'off'}`).join(' · ')}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>
    <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
    <p class="sub">${NEAR.has(G.gid) ? `If the devices ever disagree, tap Resend everything on ${CL() ? 'any of them' : 'either one'}.` : 'If the phones ever disagree, or after a very long break (the relay keeps a game for 30 days after its last move), tap Resend everything on either phone.'}</p>`;
 }
@@ -2746,8 +2798,10 @@ const siteURL = () => location.origin + location.pathname;
 const gameURL = (g, seat) => CL(g) ? siteURL() + '?g=' + g.gid + '&k=c&n=' + g.n + '&s=' + seat + '&h=' + (g.hostSeat || 'A') + EC.SEATS.slice(0, g.n).map(w => '&' + w.toLowerCase() + '=' + encodeURIComponent(g.names[w] || '')).join('')
   : siteURL() + '?g=' + g.gid + '&s=' + seat + '&h=' + g.hostSeat + '&a=' + encodeURIComponent(g.names.A) + '&b=' + encodeURIComponent(g.names.B);
 const myKey = () => prefs.alerts ? prefs.alertKey : null;
+if (NEAR.alertsDefault()){ prefs.alerts = true; savePrefs(); }   // in the iPhone app, turn alerts are the phone's own notifications, on unless turned off
+NEAR.alertTopic = () => prefs.alerts ? 'fda-' + prefs.alertKey : '';
 function pushTurn(P0, N, base){
-  if (!isNet() || NEAR.has(G.gid) || G.oneSeat || !G.mySeat) return;   // no ntfy alerts for nearby games
+  if (!isNet() || G.oneSeat || !G.mySeat) return;
   if (CL()) return cPushTurn(P0, N, base);
   const o = E.opp(G.mySeat), key = (G.alert || {})[o]; if (!key) return;
   if (NET.here(o)) return;                          // they're looking at the game right now: no push needed
@@ -2844,7 +2898,7 @@ function onText(text, via, time){
   }
   else if (m.type === 'X'){ if (g.oneSeat !== m.seat){ g.oneSeat = m.seat; g.hadX = true; changed = true; if (cur && g.mySeat && g.mySeat !== m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
   else if (m.type === 'Y'){ if (g.oneSeat){ g.oneSeat = null; changed = true; if (cur && g.mySeat) toastNow('Two phones again', 'Normal turns resume.'); } }
-  else if (m.type === 'A'){ if (m.seat !== g.mySeat && (g.alert = g.alert || {})[m.seat] !== m.key){ g.alert[m.seat] = m.key; summarize(g); LS.set('games', games); if (cur){ renderLayer(); if (m.key && g.mySeat && !NEAR.has(g.gid)) toastNow('Push alerts on', `${esc(g.names[m.seat])}’s phone will get an ntfy alert when it’s their turn.`); } } return; }
+  else if (m.type === 'A'){ if (m.seat !== g.mySeat && (g.alert = g.alert || {})[m.seat] !== m.key){ g.alert[m.seat] = m.key; summarize(g); LS.set('games', games); if (cur){ renderLayer(); if (m.key && g.mySeat && !NEAR.has(g.gid)) toastNow('Push alerts on', `${esc(g.names[m.seat])}’s phone will get an alert when it’s their turn.`); } } return; }
   if (!changed) return;
   if (cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games', games); }
 }
@@ -3096,8 +3150,8 @@ document.addEventListener('click', ev => {
     case 'pref': prefs[d.p] = !prefs[d.p]; savePrefs(); render(); break;
     case 'resettips': prefs.seen = {primer:1}; savePrefs(); toastNow('Tips reset', 'One-time rule tips will show again.'); break;
     case 'alerts': openSheet({k:'alerts', back:ui.sheet && ['menu','link'].includes(ui.sheet.k) ? ui.sheet : null}); break;
-    case 'talerts': prefs.alerts = !prefs.alerts; savePrefs(); if (G && isNet() && !ui.home){ announceAlert(); saveStore(); } if (ui.home) render(); else renderLayer();
-      toastNow(prefs.alerts ? 'Alerts on' : 'Alerts off', prefs.alerts ? 'Subscribe to your topic in ntfy, then send a test alert.' + (G && isNet() && !ui.home ? ' The other phone now knows how to reach you.' : ' Your two-phone games pick this up automatically.') : 'The other phone will stop sending you alerts.'); break;
+    case 'talerts': prefs.alerts = !prefs.alerts; savePrefs(); NEAR.alertsChanged(); if (G && isNet() && !ui.home){ announceAlert(); saveStore(); } if (ui.home) render(); else renderLayer();
+      if (!NEAR.on) toastNow(prefs.alerts ? 'Alerts on' : 'Alerts off', prefs.alerts ? 'Subscribe to your topic in ntfy, then send a test alert.' + (G && isNet() && !ui.home ? ' The other phone now knows how to reach you.' : ' Your two-phone games pick this up automatically.') : 'The other phone will stop sending you alerts.'); break;
     case 'testalert': testAlert(); break;
     case 'copytopic': try { navigator.clipboard.writeText('fda-' + prefs.alertKey).then(() => toastNow('Copied', 'Paste it into ntfy when subscribing.')); } catch (e){ toastNow('Topic', 'fda-' + prefs.alertKey); } break;
     case 'toastok': ui.toastQ.shift(); renderLayer(); break;
