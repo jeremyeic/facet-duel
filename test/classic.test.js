@@ -315,7 +315,7 @@ const throws = (f, m) => { let t = false; try { f(); } catch (e){ t = true; } ok
   ok(L.length <= 16 && m && m.type === 'L' && m.gid === 'k3x9q' && m.tag === 'q' && m.name === 'Jeremyab', 'L round trip ' + L);
   const Q = P.msgQ(G, 'z', 'Bobbybob'), q = P.parse(Q);
   ok(Q.length <= 16 && q && q.type === 'Q' && q.tag === 'z' && q.name === 'Bobbybob', 'Q round trip ' + Q);
-  ok(P.msgQ(G, '3', 'Bé$ky!lo').length <= 16 && P.parse(P.msgQ(G, '3', 'Bé$ky!lo')).name === 'Bkylo', 'Q cleans the name');
+  ok(P.msgQ(G, '3', 'Bé$ky!lo').length <= 16 && P.parse(P.msgQ(G, '3', 'Bé$ky!lo')).name === 'Bekylo', 'Q cleans the name (an accent goes, its letter stays)');
   // a long name cut to 8 characters must not end in a space, or the name a phone sends differs from the one others parse
   ['Bé$ky!long name', 'Mary Ann Lee', 'Al  B'].forEach(nm => { const c = P.cleanName(nm), back = P.parse(P.msgQ(G, '3', nm));
     ok(c === c.trim() && back && back.name === c, 'cleanName round trip for "' + nm + '": sent "' + c + '", parsed "' + (back && back.name) + '"'); });

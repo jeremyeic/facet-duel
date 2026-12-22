@@ -29,6 +29,21 @@ games, rematch, offline PWA, and ntfy push alerts when it's your turn.
 
 Everything the brief and follow-up requests asked for is built, published and passing tests. No known open bugs.
 
+2026-12-21: one order of moves, switching online/nearby, and the table device (branch `classic-table`, not published yet).
+- **`SYNC`** (master `games-ios/nearby/sync.js`, copied in with `NEAR` by `tools/near_copy.py`): every device reads the game's
+  log in the same order, its own moves included, and the first move that fits a place counts. A move made here that lost
+  the race is taken back ("Already played"). "Resend everything" makes everyone take this device's copy. The hooks are in
+  `SYNC.setup` next to `NET.onText`. NET forgets seen ids on disconnect, so opening a game again replays the whole log:
+  SYNC skips places that are already settled.
+- **Table device:** a record with `table:true` and no seat (`beTable`, `joinGame`, home: Use this device as the table; Just
+  watch on the "Which player are you?" sheet does the same, and old `watch:true` records turn into one). It works in the
+  classic lobby too, never asks for a seat, and follows the players into a rematch once the game is over. `tableHTML()`
+  draws the board with everybody's area, `body.table` is the CSS hook. It must never tell what a face-down reserved card is,
+  nor that it can be paid for: `tableMay(action)`, `openMain()`/`mustRefill()`, `seesSecrets()`. No coach, tips or recap.
+- **Seats after the start** come only from the start line (`seatsHeard`): a replayed lobby used to give a removed guest its
+  old seat back.
+
+
 2026-12-20: Nearby play, only inside the Games iPhone app (`~/Documents/Games/games-ios`, brief in its
 `nearby/BRIEF.md`). The `NEAR` block at the end of the NET section is a copy of `games-ios/nearby/near.js`: never edit
 it by hand, re-copy it with `games-ios/tools/near_copy.py`. It wraps `NET`, so a game marked nearby (`NEAR.mark`)
@@ -78,7 +93,7 @@ Last feature batch (Dec 1):
 | `test/engine.test.js` | Duel rules engine, encode/decode fuzz, checksums (about 4.3 million checks). |
 | `test/classic.test.js` | Classic rules: card set, setup per player count, 600 random games with conservation invariants, end-of-round and tie-breaks, rule edges, take-back, protocol round trips, L/Q/P/G parsing, balance stats (about 10.8 million checks). |
 | `test/run_jsc.py` | Runs the two engine suites under macOS's built-in JavaScriptCore (`jsc`), no Node needed: `python3 test/run_jsc.py [files]`. |
-| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner asked which player then Just watch, a new phone taking over seat B and playing its turn, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery, and a new phone taking over a duel by code (host side mid-game; after the relay forgot, the guest side). `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. Section 8 sets up a 4-phone classic table by sound in a simulated room (`window.__AIR`; overlapping chirps are both lost). |
+| `test/e2e.py` | Python Playwright end-to-end (no Node): old-save compatibility, duel online, 4-player classic to the end + rematch, 3-phone classic online (same-name guests, late joiner asked which player then Just watch, a new phone taking over seat B and playing its turn, alert link for seat C, one-phone mode), turn alerts skipped while the other phone is looking, relay drop/reconnect and forgotten-game recovery, and a new phone taking over a duel by code (host side mid-game; after the relay forgot, the guest side). `test/mock_relay.py` (copy of `Games/relay/testing/mock_relay.py`) stands in for the game relay; alerts are caught in the page (`window.__alerts`). `LIVE=https://jeremyeic.github.io/facet-duel/` runs the online sections against the published site and the real relay. Falls back to installed Chrome if Playwright's Chromium is missing. Section 8 sets up a 4-phone classic table by sound in a simulated room (`window.__AIR`; overlapping chirps are both lost). Section 9 is the table device: duel, classic lobby, two devices moving at once, rematches at the same moment, Remove in the lobby. |
 | `test/ui.test.js` | Playwright, 390x844, two contexts = two phones, against a mock ntfy. Five sections, listed below. **Stale since the relay switch (2026-12-12):** its mock is ntfy (SSE); it needs `window.__RELAY` and a WebSocket mock like `test/mock_relay.py` before it can pass again. |
 | `test/sound.test.js` | Two phones by sound, using real ggwave WAV files as fake microphones. |
 | `test/harness.js` | Static server + mock ntfy (topic POST + SSE, root JSON POST recorded as `srv.alerts`, `srv.clearRelay()`), `newPhone()` (supports `persistentDir`), console-error watcher. Stale since the relay switch, see above. |
@@ -123,7 +138,7 @@ Test gotchas:
   (`'P'+gid+seat+tag+name`, or `-` for an empty seat) and `G` start (`'G'+gid+n`). Seats A-D. The tag is one random
   base-36 char per phone so same-name guests get different seats; a phone still asking avoids tags already seated
   under its name. The host is the only one that assigns seats; the roster is fixed once `G` is sent. A phone that
-  joins after the start picks a roster player to take over, or Just watch (read-only). Classic move codes: `t`+colours, `v`+slot or
+  joins after the start picks a roster player to take over, or Just watch (a table device). Classic move codes: `t`+colours, `v`+slot or
   `x/y/z` (reserve from deck), `b`+slot or `r/s/t` (buy reserved), `d`+colour, `k`+patron, `n` pass, `u` take-back.
 - **Game record:** classic games add `kind:'c'`, `n`, `started`, `roster {seat:{t,n,open?}}`, `tag`, `me`. Duel
   games have no `kind`. `P.fresh(G)` / `P.engOf(G)` pick the engine.
@@ -132,8 +147,8 @@ Test gotchas:
   tier allows 250 messages a day per network). Topic `facet-<gid>-<shortHash(gid)>` (the relay only accepts the five
   games' topic shapes). Send = POST text to `/<topic>`, several lines per POST, outbox with backoff (4xx other than
   408/429 dropped). Receive = WebSocket `/<topic>/ws?since=all` (then `since=<last id>` on reconnect, with backoff;
-  reconnects on becoming visible or online), frames `{id, time, message}` as ntfy's, dedupe by `gid:id`, skip own
-  echoes. Keeps a game's messages 30 days after its last one, no daily limit. `window.__RELAY` overrides the address
+  reconnects on becoming visible or online), frames `{id, time, message}` as ntfy's, dedupe by `gid:id`; of its own
+  messages only the M, B, T, X and Y lines are read back (SYNC needs their place in the log). Keeps a game's messages 30 days after its last one, no daily limit. `window.__RELAY` overrides the address
   (tests). Presence: each phone sends `h<seat>` every 15 s while visible and `g<seat>` when hidden; `NET.here(seat)`
   is true for 35 s after the last `h`.
 - **Alerts:** still ntfy.sh. The phone that makes the move POSTs JSON to `https://ntfy.sh/` (`NET.alert`) with
@@ -145,7 +160,7 @@ Test gotchas:
   invite, join as the guest (`applyN`, sends `J`); `N` plus a guest or moves = the seat sheet with both names (or
   "Join as <me>" for a guest seat nobody took). Picking a seat seats the phone like an alert link (role from host
   seat, names from `N`/`J`, `joined`, `sentJnet`; no new `J`). Classic: a lobby keeps asking the host with `Q` as
-  before; a started table lists its roster (host seat found from the `L` tag + name) plus Just watch (`g.watch`).
+  before; a started table lists its roster (host seat found from the `L` tag + name) plus Just watch (`g.table`).
   Picking a player adopts that seat's tag and name (`g.tag`, `g.me`); the host's seat makes it role host (after `G`
   the host only answers `Q`, sends `L`, and both copies would answer alike). An open placeholder seat (`open:true`,
   from turning a one-phone table into an online one) is asked for with `Q` under its name, and the host assigns it.
@@ -178,7 +193,7 @@ Test gotchas:
 - **Storage:** localStorage keys `facet.games`, `facet.cur`, `facet.name`, `facet.prefs` (alerts, alertKey, recap,
   flash and other settings), `fd.snd` (sound settings). On iPhone the Home Screen app and Safari/Chrome have separate
   storage, so they are two copies kept in step by the relay.
-- **Test hook:** `window.__FD` exposes `G`, `S`, `games`, `ui`, `onText`, `NET`, `SND`, `P`, `E`, `EC`, `act(move)`.
+- **Test hook:** `window.__FD` exposes `G`, `S`, `games`, `ui`, `onText`, `NET`, `SND`, `P`, `E`, `EC`, `act(move)`, `canAct()`, `tableMay(move)`.
 - **Alert links:** duel `?g=&s=&h=&a=&b=`; classic `?g=&k=c&n=&s=&h=&a=&b=&c=&d=`.
 
 ## Publishing (important)

@@ -13,6 +13,8 @@ Covers:
     an alert link for seat C that catches up and plays, one-phone mode and back
   * alerts: no push while the other phone has the game on screen; a push once it's hidden
   * relay: a dropped connection comes back by itself; a relay that forgot the game is refilled on reopen
+  * table: a device with no seat, in the duel and the classic lobby: gets no seat, shows no face-down card, plays and takes
+    back only what it may; two devices moving at once; rematches asked for at the same moment; Remove in the lobby
   * sound: a 4-player classic table set up by sound in a simulated room (Air below): chirps take time, a phone hears
     nothing while it chirps, and two chirps that overlap are both lost. Every phone must get a seat and start.
 
@@ -283,6 +285,10 @@ with sync_playwright() as pw:
         pg.evaluate("() => { const b = document.querySelector('[data-act=showover]'); b && b.click(); }")
         ok(pg.query_selector('table.score') is not None, 'final scores table shows')
         ok(len(pg.query_selector_all('table.score tr')) == 5, 'score table lists all four players')
+        ok(pg.evaluate("() => [...document.querySelectorAll('table.score tr.tot td')].every(e => getComputedStyle(e).color === getComputedStyle(document.querySelector('.sheet')).color)"), 'the winner’s row can be read (dark on the light sheet)')
+        pg.evaluate("() => { document.querySelector('[data-act=closeover]').click(); document.querySelector('[data-act=cdeck]').click(); }")
+        ok(pg.evaluate("() => document.querySelector('.sheet .deck').getBoundingClientRect().width") > 40, 'the deck sheet shows its deck')
+        pg.evaluate("() => { document.querySelector('.sheet [data-act=close]').click(); document.querySelector('[data-act=showover]').click(); }")
         pg.evaluate("() => document.querySelector('[data-act=rematch]').click()")
         s2 = state(pg); ok(s2.get('n') == 4 and s2['moves'] == 0, 'rematch starts a fresh 4-player table')
         pg.context.close()
@@ -434,6 +440,11 @@ with sync_playwright() as pw:
         guest.reload(); guest.wait_for_function('window.__FD && window.__FD.S'); time.sleep(0.5); pump(); clear(guest)
         for i in range(4):
             a = actor(host); mover = by_seat([host, guest], a); clear(mover); act(mover, legal_move(mover)); pump()
+            # the reopened phone first puts the whole game back on the empty relay (SYNC, once its log has been quiet a few
+            # seconds), and only then can a new move join on: give it time
+            t0 = time.time()
+            while time.time() - t0 < 25 and len({state(p)['hash'] for p in (host, guest)}) > 1: time.sleep(0.2)
+            if time.time() - t0 > 1: print(f'  relay forgot the game: the phones agreed again after {time.time() - t0:.1f} s')
         st = same([host, guest], 'relay: after the relay forgot the game and a phone reopened')
         ok(st.get('moves', 0) > n0, 'relay: play continued')
         host.context.close(); guest.context.close()
@@ -512,6 +523,148 @@ with sync_playwright() as pw:
         same(room, 'sound: after three moves by sound')
         if fails != fails0: print('  air:', AIR.log)
         for p in room: p.context.close()
+
+    # ===== 9. the table device: a device with no seat that shows the public board and may play for whoever moves =====
+    def join(pg, code, name=None, table=False):
+        if name: pg.fill('#myname', name)
+        pg.click('[data-act=astable]' if table else '[data-act=joinnet]'); pg.fill('#jcode', code); pg.click('[data-act=joingo]')
+    def text(pg, sel='#layer'): return pg.evaluate('s => { const e = document.querySelector(s); return e ? e.innerText : ""; }', sel)
+    def js(pg, body): return pg.evaluate('() => { const {S, G, P, E, EC, ui, games, NET, act, canAct, tableMay} = window.__FD; ' + body + ' }')
+    def until(pg, cond, secs=10):
+        try: pg.wait_for_function('() => { const {S, G, ui, NET} = window.__FD; return !!(' + cond + '); }', timeout=secs * 1000); return True
+        except Exception: return False
+    KNOWN = "() => { const {S, G, E, EC} = window.__FD, C = (G.kind === 'c' ? EC : E).CARDS, out = []; for (const w in S.P) S.P[w].hid.forEach(id => out.push(C[id].n)); const words = []; for (const i of ['app', 'layer', 'fx']){ const r = document.getElementById(i); words.push(r.textContent); r.querySelectorAll('*').forEach(e => { for (const a of e.attributes) words.push(a.value); }); } const t = words.join('\\n'); return out.filter(n => t.includes(n)); }"
+    if not LIVE:
+        host = phone(browser, 'thost'); tab = phone(browser, 'table'); guest = phone(browser, 'tguest')
+        tab.set_viewport_size({'width': 1180, 'height': 820})
+        guest.evaluate("() => { const p = JSON.parse(localStorage.getItem('facet.prefs') || '{}'); p.alerts = true; localStorage.setItem('facet.prefs', JSON.stringify(p)); }"); guest.reload(); guest.wait_for_function('window.__FD')
+        host.fill('#myname', 'Ana'); host.click('[data-act=kind][data-k=d]'); host.click('[data-act=hostnet]'); clear(host)
+        code = host.evaluate('window.__FD.G.gid')
+        join(tab, code, table=True); pump()
+        ok(js(tab, 'return G.table && !G.mySeat && G.names.A === "Ana"') and not js(host, 'return G.joined'), 'table: joins before the other player, takes no seat, isn’t counted as the guest')
+        ok('Looking for game' not in text(tab) and 'waiting for the other player' in text(tab, '#app'), 'table: nothing covers the board, and it says who is missing')
+        join(guest, code, 'Ben'); pump(); time.sleep(0.4)
+        ok(state(guest).get('seat') == 'B' and js(tab, 'return !G.mySeat && G.joined && G.names.B') == 'Ben', 'table: learns the guest’s name, the guest gets the seat')
+        clear(host); clear(guest); clear(tab)
+        # a face-down reserve made on the table: nobody's screen but the owner's says which card it is
+        for i in range(12):
+            if js(host, 'return S.turn === "A" && S.phase === "turn"'): break
+            m = by_seat([host, guest], actor(host)); clear(m); act(m, legal_move(m)); pump()
+        js(host, 'window.__flash = 0; new MutationObserver(l => l.forEach(x => x.addedNodes.forEach(n => { if (n.className && /turnflash/.test(n.className)) window.__flash++; }))).observe(document.querySelector("#fx"), {childList:true}); return 1')
+        tab.click('[data-act=deck][data-l="1"]'); tab.click('.sheet [data-act=reserve]')
+        if tab.query_selector('.bar2 [data-act=cancelres]'): tab.click('.cell.pick')
+        until(tab, 'S.phase !== "pend" || document.querySelector("[data-act=discard]")', 3)
+        while js(tab, 'return S.phase === "pend" && canAct() && S.turn === "A"'): act(tab, legal_move(tab))
+        pump(); time.sleep(6)      # longer than the quiet time after joining
+        ok(js(tab, 'return S.P.A.hid.length') == 1 and len(set([state(p)['hash'] for p in (host, guest, tab)])) == 1, 'table: a blind reserve made on it reaches both phones')
+        ok(js(host, 'return window.__flash') == 0 and not host.query_selector('.recap'), 'table: a move made for me there doesn’t flash or show a recap on my phone')
+        ok(tab.evaluate(KNOWN) == [] and guest.evaluate(KNOWN) == [] and len(host.evaluate(KNOWN)) == 1, f'table: the face-down card is named on its owner’s phone only ({tab.evaluate(KNOWN)}, {guest.evaluate(KNOWN)}, {host.evaluate(KNOWN)})')
+        for sel in ('#res-A-0', '.pname[data-who=A]', '[data-act=log]'):
+            tab.click(sel); ok(tab.evaluate(KNOWN) == [], f'table: {sel} doesn’t name it either'); tab.evaluate("() => { document.querySelectorAll('.sheet [data-act=close]').forEach(b => b.click()); }")
+        # give Ana everything she needs for it (on a copy of the state, not a move): the table still doesn't tell
+        ok(js(tab, 'if (S.turn !== "A") return true; const v = tableMay({type:"buy", src:"R0"}); return v === false'), 'table: buying a face-down card is refused')
+        r = js(tab, 'const s0 = S.P.A.tok, t0 = S.turn, p0 = S.phase; S.turn = "A"; S.phase = "turn"; S.P.A.tok = {w:9,u:9,g:9,r:9,k:9,p:9,y:9}; const n = G.moves.length; act({type:"buy", src:"R0"}); const out = [G.moves.length === n, document.querySelectorAll(".mini.back.can").length, !document.querySelector(".coach")]; S.P.A.tok = s0; S.turn = t0; S.phase = p0; return out')
+        ok(r == [True, 0, True], f'table: not even when it could be paid ({r})')
+        clear(tab)
+        tab.click('[data-act=menu]'); mt = text(tab, '.sheet')
+        ok(not any(w in mt for w in ('Switch to one phone', 'Take over', 'New game', 'Push alerts')) and tab.query_selector('.sheet [data-act=home]') is not None, 'table: its menu has no seat actions')
+        tab.evaluate("() => document.querySelector('.sheet [data-act=close]').click()")
+        # take back on the table: only its own move, only while it's the last one
+        for i in range(20):
+            if js(tab, 'return S.phase !== "turn" || S.turn !== "B" || G.mineAt === G.moves.length - 1'): m = by_seat([host, guest], actor(host)); clear(m); act(m, legal_move(m)); pump()
+            else: break
+        ok(tab.query_selector('.turnbar [data-act=undo]') is None, 'table: no take-back for a move made on a phone')
+        n0 = state(tab)['moves']; act(tab, js(tab, 'return E.legal(S).find(a => a.type === "take")')); pump()
+        ok(tab.query_selector('[data-act=undo]') is not None, 'table: a take-back for a move made on it')
+        clear(tab); tab.evaluate("() => document.querySelector('[data-act=undo]').click()"); tab.click('[data-act=doundo]'); pump()
+        ok(all(state(p)['moves'] == n0 + 2 and actor(p) == 'B' for p in (host, guest, tab)) and 'Ben' in js(tab, 'return S.log[S.log.length - 1].w === "B" ? S.names.B : ""'), 'table: its take-back rewinds every device, in the player’s name')
+        same([host, guest, tab], 'table: after the take-back')
+        # Ben's phone is away: a move made on the table for Ana alerts him, from Ana
+        for i in range(20):
+            if js(tab, 'return S.phase === "turn" && S.turn === "A"'): break
+            m = by_seat([host, guest], actor(host)); clear(m); act(m, legal_move(m)); pump()
+        guest.evaluate('() => window.__hide(true)'); until(tab, '!NET.here("B")'); tab.evaluate('() => { window.__alerts = []; }')
+        for i in range(12):
+            if js(tab, 'return S.turn') == 'B' or js(tab, 'return S.phase') == 'over': break
+            act(tab, js(tab, 'return E.legal(S).find(a => a.type === "take" || a.type === "discard") || E.legal(S)[0]')); pump()
+        al = tab.evaluate('() => window.__alerts')
+        ok(len(al) == 1 and al[0]['title'] == 'Your turn in Facet Duel' and al[0]['message'].startswith('Ana ') and 's=B' in al[0]['click'], f'table: a move made on it alerts the next player, in the mover’s name ({al})')
+        guest.evaluate('() => window.__hide(false)'); pump()
+        for i in range(20):
+            if js(tab, 'return S.phase === "turn" && S.turn === "B"'): break
+            m = by_seat([host, guest], actor(host)); clear(m); act(m, legal_move(m)); pump()
+        # both players of a seat at once: a phone and the table move for Ben at the same moment, on a slow line
+        RELAY.lag = 0.4
+        mv = js(guest, 'return E.legal(S).filter(a => a.type === "take")')
+        act(guest, mv[0]); act(tab, mv[-1]); RELAY.lag = 0; pump(); time.sleep(0.5); pump()
+        same([host, guest, tab], 'table: two devices moved for one player at the same moment, one move counts')
+        # to the end: the result shows on the table, without a rematch button; the rematch brings the table along
+        for i in range(400):
+            if js(tab, 'return S.phase') == 'over': break
+            m = by_seat([host, guest], actor(host)); clear(m); act(m, legal_move(m))
+            until(tab, 'G.moves.length === %d' % state(m)['moves'], 5); until(host, 'G.moves.length === %d' % state(m)['moves'], 5)
+        pump(); ok(js(tab, 'return S.phase') == 'over' and 'wins!' in text(tab) and tab.query_selector('[data-act=rematch]') is None, 'table: the final result shows on it, with no Rematch button')
+        host.evaluate("() => document.querySelector('[data-act=rematch]').click()"); guest.evaluate("() => { const b = document.querySelector('[data-act=rematch]'); b && b.click(); }")
+        pump(); time.sleep(3.5); pump()
+        gids = [js(p, 'return G.gid') for p in (host, guest, tab)]
+        ok(len(set(gids)) == 1 and gids[0] != code and sorted([state(host)['seat'], state(guest)['seat']]) == ['A', 'B'] and js(tab, 'return G.table && !G.mySeat'), f'rematch: both tapped it at once: one new game with both in it, and the table followed ({gids})')
+        for p in (host, guest, tab): p.context.close()
+
+        # ----- the classic table's lobby
+        host = phone(browser, 'lhost'); tab = phone(browser, 'ltable'); g1 = phone(browser, 'lg1'); g2 = phone(browser, 'lg2'); g3 = phone(browser, 'lg3')
+        host.fill('#myname', 'Ana'); host.click('[data-act=kind][data-k=c]'); host.click('[data-act=hostnet]'); clear(host)
+        code = host.evaluate('window.__FD.G.gid')
+        join(tab, code, table=True); pump()
+        ok(js(tab, 'return G.table && G.kind === "c" && !G.mySeat') and 'This device is the table' in text(tab, '#app') and len(host.evaluate('Object.keys(window.__FD.G.roster)')) == 1 and host.evaluate("() => document.querySelector('[data-act=lstart]').disabled"), 'lobby: the table gets no seat, though three are open, and the host doesn’t count it')
+        RELAY.lag = 0.3
+        join(g1, code, 'Ben'); join(g2, code, 'Cy'); pump(); RELAY.lag = 0; until(host, 'Object.keys(G.roster).length === 3'); pump()
+        ok(sorted([state(g1)['seat'], state(g2)['seat']]) == ['B', 'C'], f'lobby: two guests who ask at once get two seats ({state(g1)["seat"]}, {state(g2)["seat"]})')
+        # Remove sticks: the guest isn't seated again when someone else joins, until it asks
+        w2 = state(g2)['seat']; clear(host); host.click(f'[data-act=lkick][data-s={w2}]'); pump()
+        ok(state(g2)['seat'] is None and 'took this phone off' in text(g2, '#app'), 'lobby: a removed guest is told so')
+        time.sleep(8.2); join(g3, code, 'Dee'); until(g3, 'G && G.mySeat'); pump()
+        ok(state(g2)['seat'] is None and state(g3)['seat'] == w2, 'lobby: it stays out when someone else joins')
+        clear(g2); g2.click('[data-act=lagain]'); until(g2, 'G.mySeat'); pump()
+        ok(state(g2)['seat'] == 'D', 'lobby: it can ask again')
+        # a guest leaves and the host removes it; the host starts while that device is asking again
+        clear(host); host.click('[data-act=lkick][data-s=D]'); pump()
+        RELAY.lag = 0.3; clear(g2); clear(host); g2.click('[data-act=lagain]'); host.click('[data-act=lstart]'); RELAY.lag = 0; pump(); time.sleep(1); pump()
+        ok(all(js(p, 'return G.started && G.n') == 3 for p in (host, g1, g3, tab)), 'lobby: the table starts with the three who are seated')
+        ok(sorted(state(p)['seat'] for p in (host, g1, g3)) == ['A', 'B', 'C'] and js(tab, 'return !G.mySeat && S.n === 3 && document.body.classList.contains("table")'), 'lobby: everyone keeps a seat, the table shows the board')
+        ok(until(g2, 'document.querySelector("[data-act=seatwatch]")') and state(g2)['seat'] is None, 'lobby: the one who came too late is asked who it is')
+        g2.click('[data-act=seatwatch]'); pump()
+        ok(js(g2, 'return G.table && !G.mySeat && !document.querySelector(".sheet")'), 'Just watch: that device is a table too')
+        for i in range(10):
+            m = by_seat([host, g1, g3], state(host)['turn']); clear(m); act(m, legal_move(m)); pump()
+        same([host, g1, g3, tab, g2], 'classic with two table devices')
+        ok(tab.evaluate(KNOWN) == [], 'classic: no face-down card is named on the table')
+        for w, h in ((1180, 820), (820, 1180)):
+            tab.set_viewport_size({'width': w, 'height': h}); tab.wait_for_timeout(200)
+            sh = tab.evaluate('() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth, document.querySelectorAll(".ts .vault").length]')
+            ok(sh[0] <= 0 and sh[1] <= 0 and sh[2] == 3, f'classic table at {w}x{h}: every player and the board without scrolling ({sh})')
+        # reopening the lobby's log on a started table doesn't shuffle the seats
+        g3.reload(); g3.wait_for_function('window.__FD && window.__FD.S'); pump(); pump()
+        ok(js(g3, 'return S.names[G.mySeat]') == 'Dee' and js(g3, 'return Object.keys(G.names).length') == 3, 'reopened: same seat, same names')
+        for p in (host, tab, g1, g2, g3): p.context.close()
+
+        # ----- a "Just watch" from an older version becomes a table device; notices go one after the other; sheets keep their place
+        pg = phone(browser, 'misc'); pg.click('[data-act=kind][data-k=c]'); pg.click('[data-act=joinnet]'); pg.click('[data-act=joingo]')      # an empty code: a notice
+        ok(js(pg, 'return ui.toastQ.length') == 1, 'joining without a code says so')
+        pg.click('[data-act=local]'); pg.click('[data-act=cn][data-n="3"]'); pg.fill('#cname0', 'Jos\u00e9'); pg.fill('#cname1', 'Zed')
+        ok(until(pg, 'ui.toastQ.length === 0') and pg.input_value('#cname1') == 'Zed', f'a notice that goes away doesn’t wipe the names being typed ({pg.input_value("#cname1")})')
+        pg.click('[data-act=cstart]'); clear(pg)
+        ok(js(pg, 'return S.names.A') == 'Jose', f'names: an accent is dropped, not the letter ({js(pg, "return S.names.A")})')
+        pg.click('[data-act=rules]'); pg.evaluate("() => { const s = document.querySelector('.sheet'); s.querySelectorAll('details').forEach(d => d.open = true); s.scrollTop = 300; }")
+        act(pg, legal_move(pg)); r = pg.evaluate("() => { const s = document.querySelector('.sheet'); return [s.scrollTop, [...s.querySelectorAll('details')].every(d => d.open)]; }")
+        ok(r == [300, True], f'an open sheet keeps its place when the board changes ({r})')
+        pg.evaluate("() => document.querySelector('.sheet [data-act=close]').click()"); clear(pg)
+        pg.click('[data-act=menu]'); pg.click('[data-act=resettips]'); pg.click('[data-act=resettips]')
+        ok(js(pg, 'return ui.toastQ.length') == 2 and until(pg, 'ui.toastQ.length === 0', 9), 'two notices in a row both go away by themselves')
+        gid = js(pg, 'return G.gid')
+        pg.evaluate("() => { const g = window.__FD.games; const o = Object.values(g)[0]; Object.assign(o, {role:'join', watch:true, mySeat:null, net:{internet:true, sound:false}, roster:{A:{t:'1',n:'Jose'},B:{t:'2',n:'Bo'},C:{t:'3',n:'Cy'}}}); localStorage.setItem('facet.games', JSON.stringify(g)); }")
+        pg.reload(); pg.wait_for_function('window.__FD && window.__FD.S')
+        ok(js(pg, 'return G.table === true && !G.mySeat && !document.querySelector("[data-act=seatpick]")'), 'an old Just watch opens as a table device')
+        pg.context.close()
 
     browser.close()
 
