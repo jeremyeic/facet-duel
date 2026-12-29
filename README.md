@@ -47,4 +47,4 @@ files (index.html, sw.js, manifest, icons, README) next to it.
 Tests: `python3 test/run_jsc.py` (rules and protocol, runs on macOS without Node), `python test/e2e.py` (browser
 end-to-end with Playwright), and the Node suites in `test/` (`npm test`).
 
-Build: 20261221-1932-abfdc8e2
+Build: 20261229-0405-bd71b4b7

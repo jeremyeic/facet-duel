@@ -41,13 +41,21 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;b
 html,body,*{touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--brass2);outline-offset:2px}
-.wrap{max-width:600px;margin:0 auto;padding:0 8px 110px;position:relative;z-index:1}
+.wrap{max-width:var(--wrapw);margin:0 auto;padding:0 8px 110px;position:relative;z-index:1}
+/* Pocket Table on an iPhone Duo: the clock and wifi sit in the top right corner, --sbox-r wide and --sbox-h tall (0 or
+   missing everywhere else; games-ios/docs/LAYOUT.md). --cr0 is how far the corner reaches into the page's column, --cr
+   how far into its content (inside the 8px padding). */
+:root{--wrapw:600px;--cr0:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - var(--wrapw)) / 2)));--cr:max(0px,calc(var(--cr0) - 8px));
+ --cl0:max(0px,calc(var(--sbox-l,0px) - max(0px,(100vw - var(--wrapw)) / 2)));--cl:max(0px,calc(var(--cl0) - 8px));--sbx:max(var(--sbox-r,0px),var(--sbox-l,0px))}
 .trim{height:10px;background:linear-gradient(90deg,transparent,var(--brass) 15%,var(--brass2) 50%,var(--brass) 85%,transparent);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5h6l4-4 4 4h6M10 1v0M6 5l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x center/20px 10px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5h6l4-4 4 4h6M6 5l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") repeat-x center/20px 10px;opacity:.8}
 h1,h2,h3,.mar{font-family:Marcellus,serif;letter-spacing:.02em;font-weight:400}
 .ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
 svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visible}
 /* top bar */
 .top{display:flex;align-items:center;gap:8px;padding:8px 8px 6px;margin:0 -8px;position:sticky;top:0;z-index:30;background:rgba(34,14,42,.93);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.top{padding-right:max(8px,var(--cr0));padding-left:max(8px,var(--cl0))}
+/* what comes first under the top bar (banners, and on a phone the rival's vault) keeps clear of the corner, and the rest starts below it */
+.head{padding-right:var(--cr);padding-left:var(--cl);min-height:max(0px,calc(var(--sbox-h,0px) - 68px))}
 .top h1{font-size:19px;margin:0;flex:1;min-width:0;line-height:1.1;color:var(--brass2)}.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 13px "Source Sans 3";color:var(--dim);letter-spacing:0}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);flex:none}
 .iconbtn svg{width:22px;height:22px}
@@ -102,8 +110,8 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 .shelfhead{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 4px}
 .shelfhead h2{margin:0;font-size:19px;color:var(--brass2)}
 .shelfhead .mini2{font-size:13px;color:var(--dim)}
-.shelf{display:grid;gap:7px;margin-bottom:6px;--gap:4px;--slots:5.75;--dk:.75;--cw:min(84px,calc((min(100vw,600px) - 16px - var(--gap) * 5) / var(--slots)))}
-.shelf.c4{--slots:5;--dk:1;--gap:5px;--cw:min(96px,calc((min(100vw,600px) - 16px - var(--gap) * 4) / var(--slots)))}
+.shelf{display:grid;gap:7px;margin-bottom:6px;--gap:4px;--slots:5.75;--dk:.75;--sw:min(100vw,var(--wrapw));--cw:min(var(--cwx,84px),calc((var(--sw) - 16px - var(--gap) * 5) / var(--slots)))}
+.shelf.c4{--slots:5;--dk:1;--gap:5px;--cw:min(var(--cwx4,96px),calc((var(--sw) - 16px - var(--gap) * 4) / var(--slots)))}
 .srow{display:flex;gap:var(--gap);align-items:flex-start}
 .cards{display:flex;gap:var(--gap);justify-content:center;flex:1}
 /* decks: a stack of card backs, thicker when fuller */
@@ -145,7 +153,7 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 /* gem tray (board) */
 .trayhead{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 4px;gap:8px}
 .trayhead h2{margin:0;font-size:19px;color:var(--brass2)}
-.tray{width:min(100%,360px);margin:0 auto;aspect-ratio:1;padding:10px;border-radius:18px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;
+.tray{width:min(100%,var(--trayw,360px));margin:0 auto;aspect-ratio:1;padding:10px;border-radius:18px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;
  background:radial-gradient(circle at 50% 40%,#5a2266,#2c0f35);box-shadow:inset 0 0 0 3px var(--brass),inset 0 0 0 6px #3a1545,inset 0 0 30px rgba(0,0,0,.6),0 8px 24px rgba(0,0,0,.45);position:relative}
 .cell{border-radius:50%;width:100%;height:100%;min-height:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,rgba(0,0,0,.45),rgba(0,0,0,.15) 70%);box-shadow:inset 0 2px 4px rgba(0,0,0,.5);position:relative}
 .cell svg.gem{width:84%;height:84%;transition:transform .15s;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
@@ -181,11 +189,12 @@ svg.gem{width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;overflow:visibl
 .tbtn svg{width:21px;height:21px}.tbtn span{font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1}
 .tbtn:active{background:#efe2c8}
 /* sheets & modals */
-.scrim{position:fixed;inset:0;z-index:60;background:rgba(15,5,20,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
-.scrim.center{align-items:center;padding:16px}
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(15,5,20,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s;
+ --sct:min(var(--sbox-h,0px),calc(max(0px,var(--sbx) - max(0px,(100vw - 600px) / 2)) * 999));padding-top:var(--sct)}
+.scrim.center{align-items:center;padding:16px;padding-top:max(16px,var(--sct))}
 @keyframes fade{from{opacity:0}}
-.sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4);overscroll-behavior:contain}
-.scrim.center .sheet{border-radius:20px;max-width:460px}
+.sheet{width:100%;max-width:600px;max-height:min(88vh,calc(100vh - var(--sct,0px)));overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4);overscroll-behavior:contain}
+.scrim.center .sheet{border-radius:20px;max-width:460px;max-height:min(88vh,calc(100vh - max(16px,var(--sct,0px)) - 16px))}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .sheet h2{margin:0 0 4px;font-size:23px;line-height:1.1;padding-right:46px}
 .sheet h3{margin:16px 0 6px;font-size:16px;color:#6a3d00}
@@ -236,7 +245,7 @@ table.score tr.tot td{color:var(--pink);font-weight:800;font-size:18px;border-bo
 .chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:14px;background:#efe2c8;font-size:14px;margin:2px 2px 2px 0;font-weight:700}
 /* home */
 .home{text-align:center;padding:10px 0 40px}
-.approw{text-align:left;margin:0 0 10px}
+.approw{text-align:left;margin:0 0 10px;padding-left:var(--cl)}
 .apphome{padding:6px 14px;min-height:34px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--brass2);font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line)}
 .home svg.hero{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
 .home h1{font-size:clamp(34px,10vw,52px);margin:4px 0 0;line-height:1.05;color:var(--brass2);text-shadow:0 3px 0 #4b1e55}
@@ -306,6 +315,7 @@ input[type=range]{width:100%;accent-color:#6a3d00;min-height:36px}
 .lseat{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#f6e2ab,#c7963a);color:#3a2600;font-weight:800;flex:none}
 .lobby .lrow.empty .lseat{background:#e6d5b0;color:var(--pdim)}
 .code.big{font-size:34px;letter-spacing:.18em;padding:2px 10px;display:inline-block;margin-top:4px}
+.lobby{max-width:600px;margin:0 auto}.lobby>h1,.lobby>.tag2,.lobby>.bar2{margin-right:var(--cr);margin-left:var(--cl)}
 /* ---------- the table device: the board with everybody's area round it (tableHTML) ---------- */
 .lastmv{display:none}
 body.table .wrap{max-width:1560px;padding-bottom:84px}
@@ -384,9 +394,10 @@ body.table .ts .vault{margin:0}
 @keyframes toastin{from{transform:translate(-50%,24px);opacity:.4}}
 .toast b{color:var(--brass2);font-family:Marcellus,serif;font-weight:400;font-size:16px}
 .toast .tx{display:flex;gap:10px;align-items:flex-start}.toast button{margin-left:auto;flex:none}
-.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px;overflow:auto}
+.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px;overflow:auto;
+ padding-top:max(20px,min(var(--sbox-h,0px),calc(max(0px,var(--sbx) - max(20px,(100vw - 520px) / 2)) * 999)))}
 .gate h2{font-size:30px;color:var(--brass2);margin:10px 0}
-.recap{position:fixed;left:50%;transform:translateX(-50%);top:66px;z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--brass);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
+.recap{position:fixed;left:50%;transform:translateX(-50%);top:max(66px,calc(min(var(--sbox-h,0px),calc(max(0px,var(--sbx) - max(10px,(100vw - 560px) / 2)) * 999)) + 6px));z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--brass);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
 .recap.ingate{position:relative;left:auto;top:auto;transform:none;margin:0 auto 18px;cursor:default;width:min(520px,100%);animation:pop .45s ease-out}
 @keyframes recapIn{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
 .rtitle{font-size:13px;color:#6a3d00;letter-spacing:.08em;text-transform:uppercase;font-weight:800}
@@ -398,6 +409,31 @@ body.table .ts .vault{margin:0}
 .rc.good{background:#d6f0de;color:#12502b}.rc.bad{background:#fbd7d9;color:#7a1525}.rc.gold{background:linear-gradient(160deg,#f6e2ab,#d9b46a)}
 @keyframes chip{from{transform:scale(.3) translateY(8px);opacity:0}}
 .rtap{font-size:12px;color:var(--pdim);text-align:right;margin-top:6px}
+/* big screens (an open iPhone Duo, iPads, computers): wider, then the board in two columns (the gems and the rivals left,
+   the shelf and your own vault right) and the home screen in two columns. A phone in portrait stays as it was. */
+@media (min-width:760px){:root{--wrapw:720px}.shelf{--cwx:100px;--cwx4:112px}.tray{--trayw:420px}}
+@media (min-width:900px){:root{--wrapw:1180px}
+ body:not(.table) .pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start}
+ body:not(.table) .head{min-height:0}
+ body:not(.table) .pg-b>.shelfhead,body:not(.table) .pg-b .srow:first-child{padding-right:var(--cr)}
+ body:not(.table) .pg-a>.vault:first-child,body:not(.table) .pg-a>.nobles:first-child{margin-top:8px;margin-left:var(--cl)}
+ body:not(.table) .pg-b .shelf{--sw:calc((min(100vw,var(--wrapw)) - 36px) / 2 + 16px);--cwx:min(112px,calc((100vh - 401px) / 4.2));--cwx4:min(120px,calc((100vh - 401px) / 4.2))}
+ body:not(.table) .pg-a .tray{--trayw:clamp(240px,calc(100vh - 420px),420px)}
+ body:not(.table) .turnbar .in{max-width:920px}
+ .home:not(.lobby){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;padding-top:14px}
+ .home .hr{padding-right:var(--cr)}.home .hl{padding-left:var(--cl)}.home .hl .approw{padding-left:0}.home .hr>.panel:first-child{margin-top:0!important}}
+.trow{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "s" "c"}.trow>.tcol{grid-area:t;min-width:0}.trow>.selbar{grid-area:s}.trow>.court{grid-area:c}
+/* short and wide (the open Duo): the patrons beside the gems, so the whole board shows above the turn bar */
+@media (min-width:900px) and (max-height:759px){
+ body:not(.table) .trow{grid-template-columns:var(--trayw) minmax(0,1fr);grid-template-areas:"t c" "s s";gap:0 12px;align-items:end}
+ body:not(.table) .trow .court{flex-direction:column;margin:0 0 2px}body:not(.table) .trow .patrons{grid-template-columns:repeat(2,minmax(0,1fr));flex:none}
+ body:not(.table) .trow .cside{width:auto;flex-direction:row}body:not(.table) .trow .cbox{flex:1;min-height:34px}
+ body:not(.table) .pg-a .opps:has(>.vault+.vault){grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:2px}
+ body:not(.table) .pg-a .opps:has(>.vault+.vault) .ogrid{grid-template-columns:36px repeat(6,minmax(0,1fr));gap:3px 2px}
+ body:not(.table) .pg-a .opps:has(>.vault+.vault) .ogrid .tkc{font-size:13px;gap:1px}body:not(.table) .pg-a .opps:has(>.vault+.vault) .ogrid .tkc svg.gem{width:11px;height:11px}
+ body:not(.table) .pg-a .opps:has(>.vault+.vault) .vault.sm{padding:5px 8px 5px}}
+/* tall enough for the patrons under the gems too (iPads on their side, computers) */
+@media (min-width:900px) and (min-height:760px){body:not(.table) .pg-a .tray{--trayw:clamp(300px,calc(100vh - 484px),440px)}}
 #layer .still,#layer .still *{animation:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1872,6 +1908,12 @@ const SYNC = (() => {
 /*@@NET-END@@*/
 /*@@UI-BEGIN@@*/
 {
+// Pocket Table lists every game in progress on its home page: ?applist=1 only tells it, then stops (no connecting,
+// no sound, nothing written). On the website there's no app to tell.
+if (/[?&]applist=1/.test(location.search)){
+  let gs = {}; try { gs = JSON.parse(localStorage.getItem('facet.games') || '{}') || {}; } catch (_){}
+  tellOngoing(gs); throw new Error('applist: the list is told, nothing else runs');
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const {CARDS, ROYALS, CN, COLORS, TOKS, ABN, WIN} = E;
@@ -1879,7 +1921,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- prefs (this device only) ----------
 const LS = {get(k, d){ try { const v = localStorage.getItem('facet.' + k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
-            set(k, v){ try { localStorage.setItem('facet.' + k, JSON.stringify(v)); } catch (e){} }};
+            set(k, v){ try { localStorage.setItem('facet.' + k, JSON.stringify(v)); } catch (e){} if (k === 'games') soonTell(); }};
 const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seen:{}}, LS.get('prefs', {}));
 if (!prefs.alertKey){ const a = new Uint8Array(9); crypto.getRandomValues(a); prefs.alertKey = [...a].map(x => (x % 36).toString(36)).join(''); }
 const savePrefs = () => LS.set('prefs', prefs);
@@ -2106,10 +2148,15 @@ function render(prev){
   if (G.table){ app.innerHTML = tableHTML(); renderLayer(); runFx(prev); return; }
   if (CL()){ app.innerHTML = classicHTML(); renderLayer(); runFx(prev); return; }
   const vs = viewSeat(), os = E.opp(vs);
-  app.innerHTML = headHTML() + bannersHTML() + vaultHTML(os, false) + courtHTML() + coachHTML() + trayHTML() + shelfHTML() + vaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
+  const tr = wide() && trayHTML(true);
+  app.innerHTML = wide() ? headHTML() + `<div class="head">${bannersHTML()}</div><div class="pg"><div class="pg-a">${vaultHTML(os, false)}<div class="trow"><div class="tcol">${tr[0]}</div>${tr[1]}${courtHTML()}</div></div><div class="pg-b">${shelfHTML() + vaultHTML(vs, true) + coachHTML()}</div></div>`
+    : headHTML() + `<div class="head">${bannersHTML() + vaultHTML(os, false)}</div>` + courtHTML() + coachHTML() + trayHTML() + shelfHTML() + vaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
   renderLayer();
   runFx(prev);
 }
+// Big screens (an open iPhone Duo, iPads, computers) get the board in two columns (CSS .pg); a resize across 900 draws it again.
+const WIDE = matchMedia('(min-width:900px)'), wide = () => WIDE.matches;
+{ const again = () => render(); try { WIDE.addEventListener('change', again); } catch (_){ WIDE.addListener(again); } }
 function headHTML(){
   const sub = CL() ? S.phase === 'over' ? 'Game over' : S.final ? 'Final round' : 'Round ' + S.round : S.phase === 'over' ? 'Game over' : 'Turn ' + S.turnNo;
   return `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
@@ -2121,7 +2168,7 @@ function tableHTML(){
   const cl = CL(), seats = cl ? S.seats : ['A','B'];
   const mid = cl ? `<div class="tnob"><div class="trayhead"><h2 class="mar">Patrons</h2></div>${cNoblesHTML()}</div><div class="tbank">${cBankHTML()}</div><div class="tshelf">${cMarketHTML()}</div>`
     : `<div class="tshelf">${shelfHTML()}</div><div class="ttray"><div class="tcourt">${courtHTML()}</div><div>${trayHTML()}</div></div>`;
-  return headHTML() + (cl ? cBannersHTML() : bannersHTML()) + `<div class="tgrid ${cl ? 'c' : 'd'} n${seats.length}"><div class="tmid">${mid}</div>${seats.map((w, i) => `<div class="ts s${i}">${cl ? cVaultHTML(w, false) : vaultHTML(w, false)}</div>`).join('')}</div>`;
+  return headHTML() + `<div class="head">${cl ? cBannersHTML() : bannersHTML()}</div>` + `<div class="tgrid ${cl ? 'c' : 'd'} n${seats.length}"><div class="tmid">${mid}</div>${seats.map((w, i) => `<div class="ts s${i}">${cl ? cVaultHTML(w, false) : vaultHTML(w, false)}</div>`).join('')}</div>`;
 }
 function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
 function quickHTML(){
@@ -2210,7 +2257,7 @@ function shelfHTML(){
   }).join('');
   return `<div class="shelfhead"><h2 class="mar">Jeweller’s shelf</h2><span class="mini2">${shelfHint(who)}</span></div><section class="shelf">${rows}</section>`;
 }
-function trayHTML(){
+function trayHTML(parts){
   const mine = canAct(), pd = S.phase === 'pend' ? S.pend[0] : null, free = mine && S.phase === 'turn' && !mustRefill();
   const sel = new Set(ui.sel);
   const cells = S.board.map((t, i) => {
@@ -2229,7 +2276,8 @@ function trayHTML(){
   } else if (free) selbar = `<div class="selbar">${E.canFavor(S) ? `Tap up to 3 touching gems in a line. Or tap one and spend a favor (${S.priv[S.turn]} left).` : 'Tap up to 3 touching gems or pearls in a straight line. Gold is only taken by reserving.'}</div>`;
   else if (mine && S.phase === 'turn' && mustRefill()) selbar = `<div class="selbar"><b>${G.table ? 'Nothing to take, reserve or buy here.' : 'No move is possible.'}</b> ${E.canRefill(S) ? 'Refill the tray to continue.' : ''}</div>`;
   const refill = mine && E.canRefill(S) ? `<button class="pill ${mustRefill() ? 'go' : 'ghost'}" style="${mustRefill() ? '' : 'background:var(--paper)'}" data-act="refill">${ic('bag')} Refill</button>` : '';
-  return `<div class="trayhead"><h2 class="mar">Gem tray</h2>${refill}</div><section class="tray" aria-label="Gem tray">${cells}</section>${selbar}`;
+  const top = `<div class="trayhead"><h2 class="mar">Gem tray</h2>${refill}</div><section class="tray" aria-label="Gem tray">${cells}</section>`;
+  return parts ? [top, selbar] : top + selbar;
 }
 function homeHTML(){
   const gemsRow = ['w','u','g','r','k'].map((t, i) => `<g transform="translate(${68 + i * 64} ${118 + (i % 2) * 14}) rotate(${(i - 2) * 9})"><use href="#gm-${t}" x="-26" y="-26" width="52" height="52"><animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="${2.4 + i * .3}s" repeatCount="indefinite"/></use></g>`).join('');
@@ -2239,8 +2287,10 @@ function homeHTML(){
    ${gemsRow}<path d="M150 60l8-14 8 14z M276 60l8-14 8 14z" fill="#f3dc9f" opacity=".7"/></svg>`;
   const list = Object.values(games).sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const snd = SND.available(), cl = ui.kind === 'c';
-  return `<div class="home">${NEAR.on ? '<div class="approw"><button class="apphome" data-act="apphome">‹ All games</button></div>' : ''}<div class="trim"></div>${hero}<h1 class="mar">Facet Duel</h1><p class="tag2">${cl ? 'Two to four gem merchants, one bank. First to 15 points ends the round.' : 'Two gem-cutters, one velvet tray. Outbid, outwit, outshine.'}</p>
-   <div class="panel"><div class="seg kindseg" role="tablist"><button data-act="kind" data-k="d" class="${cl ? '' : 'on'}" role="tab" aria-selected="${!cl}">Duel<small>2 players</small></button><button data-act="kind" data-k="c" class="${cl ? 'on' : ''}" role="tab" aria-selected="${cl}">Classic table<small>2–4 players</small></button></div>
+  const yours = list.length ? `<div class="panel" style="margin-top:14px"><h3 class="mar" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${CL(g) ? '<span class="kindtag">Classic</span> ' : ''}${esc(gameTitle(g))}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : g.table ? 'Table · ' + NEAR.word(g.gid) : (g.net.internet ? NEAR.word(g.gid) : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : '';
+  const w = wide();
+  return `<div class="home"><div class="hl">${NEAR.on ? '<div class="approw"><button class="apphome" data-act="apphome">‹ All games</button></div>' : ''}<div class="trim"></div>${hero}<h1 class="mar">Facet Duel</h1><p class="tag2">${cl ? 'Two to four gem merchants, one bank. First to 15 points ends the round.' : 'Two gem-cutters, one velvet tray. Outbid, outwit, outshine.'}</p>${w ? yours : ''}</div>
+   <div class="hr"><div class="panel"><div class="seg kindseg" role="tablist"><button data-act="kind" data-k="d" class="${cl ? '' : 'on'}" role="tab" aria-selected="${!cl}">Duel<small>2 players</small></button><button data-act="kind" data-k="c" class="${cl ? 'on' : ''}" role="tab" aria-selected="${cl}">Classic table<small>2–4 players</small></button></div>
     <label for="myname">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd ? '<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>' : ''}
@@ -2255,7 +2305,7 @@ function homeHTML(){
      <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2', 'Player 2'))}" autocomplete="off">
     </details>`}
     <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#6a3d00;min-height:40px">How to play</button> · <button data-act="rules" style="text-decoration:underline;color:#6a3d00;min-height:40px">Rules</button></p></div>
-   ${list.length ? `<div class="panel" style="margin-top:14px"><h3 class="mar" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${CL(g) ? '<span class="kindtag">Classic</span> ' : ''}${esc(gameTitle(g))}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : g.table ? 'Table · ' + NEAR.word(g.gid) : (g.net.internet ? NEAR.word(g.gid) : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : ''}
+   ${w ? '' : yours}</div>
   </div>`;
 }
 
@@ -2699,7 +2749,7 @@ function sparksAt(r, k = 14){ if (!r || RM) return; for (let i = 0; i < k; i++){
   n.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`; $('#fx').appendChild(n); setTimeout(() => n.remove(), 950); } }
 function confetti(){ if (RM) return; const ts = ['w','u','g','r','k','p','y']; for (let k = 0; k < 70; k++){ const n = document.createElement('div'); n.className = 'confetti';
   n.innerHTML = gem(ts[k % 7]); n.style.cssText = `left:${Math.random() * 100}vw;width:${14 + Math.random() * 14}px;height:auto;animation-duration:${2.2 + Math.random() * 2}s;animation-delay:${Math.random() * .8}s`; n.firstChild.style.cssText = 'width:100%;height:auto'; $('#fx').appendChild(n); setTimeout(() => n.remove(), 5200); } }
-function countUp(){ if (ui.countedV === S.v) return; ui.countedV = S.v; document.querySelectorAll('[data-count]').forEach((n, k) => { const to = +n.dataset.count; if (RM){ n.textContent = to; return; } n.textContent = '0'; const t0 = performance.now() + k * 40;
+function countUp(){ if (!S || ui.countedV === S.v) return; ui.countedV = S.v; document.querySelectorAll('[data-count]').forEach((n, k) => { const to = +n.dataset.count; if (RM){ n.textContent = to; return; } n.textContent = '0'; const t0 = performance.now() + k * 40;
   const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / 900)); n.textContent = Math.round(to * p * (2 - p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 function turnFlash(){ const f = $('#fx'); if (!f) return; const n = document.createElement('div'); n.className = 'turnflash' + (RM ? ' calm' : ''); f.appendChild(n); setTimeout(() => n.remove(), 1400); }
 let toastTimer = null, toastFor = null;
@@ -2727,7 +2777,9 @@ const lastSeat = () => S.seats[(S.seats.indexOf(S.first) + S.n - 1) % S.n];
 
 function classicHTML(){
   const vs = viewSeat(), i = Math.max(0, S.seats.indexOf(vs)), order = S.seats.slice(i + 1).concat(S.seats.slice(0, i));
-  return headHTML() + cBannersHTML() + `<section class="opps">${order.map(w => cVaultHTML(w, false)).join('')}</section>` + cNoblesHTML() + coachHTML() + cBankHTML() + cMarketHTML() + cVaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
+  const opps = `<section class="opps">${order.map(w => cVaultHTML(w, false)).join('')}</section>`;
+  if (wide()) return headHTML() + `<div class="head">${cBannersHTML()}</div><div class="pg"><div class="pg-a">${cNoblesHTML() + cBankHTML() + opps}</div><div class="pg-b">${cMarketHTML() + cVaultHTML(vs, true) + coachHTML()}</div></div>`;
+  return headHTML() + `<div class="head">${cBannersHTML() + opps}</div>` + cNoblesHTML() + coachHTML() + cBankHTML() + cMarketHTML() + cVaultHTML(vs, true) + '<div class="trim" style="margin-top:12px"></div>';
 }
 function cBannersHTML(){
   const bar = (txt, act, label, cls = '') => `<div class="bar2 ${cls}"><div>${txt}</div>${act ? `<button class="pill" data-act="${act}">${label}</button>` : ''}</div>`;
@@ -3201,6 +3253,44 @@ function summarize(g, s){
     : !g.mySeat && g.role === 'join' && !(g.table && g.hostSeat) ? g.table ? 'Looking for the game' : 'Waiting for the host’s invite'
     : `Turn ${s.turnNo} · ${n[a]} to play · ${E.points(s.P.A)}–${E.points(s.P.B)} pts`;
 }
+// The app's list of games in progress (games-ios docs/LAYOUT.md): one entry per unfinished game, the latest first. It uses
+// only E, EC, P and NEAR, since ?applist=1 calls it before the rest of this block has run.
+function ongoingList(gs){
+  const out = [], memo = ongoingList.memo = ongoingList.memo || {};
+  for (const g of Object.values(gs || {})){
+    if (!g || !g.gid || !g.names) continue;
+    const cl = P.isClassic(g), lobby = cl && !g.started, k = (g.moves || []).join(',') + '|' + g.n + '|' + (g.created || 0);
+    let s = null;
+    if (!lobby){ const m = memo[g.gid]; if (m && m.k === k) s = m.s; else { try { s = P.replay(g); } catch (e){ s = null; } memo[g.gid] = {k, s}; } }
+    if (!s && !lobby) continue;
+    if (s && s.phase === 'over') continue;
+    const names = cl ? EC.SEATS.filter((w, i) => g.names[w] && (!g.n || i < g.n)).map(w => g.names[w]) : [g.names.A, g.names.B];
+    const title = !cl ? names.join(' vs ') : names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join('');
+    const waiting = !g.mySeat && g.role === 'join' && !(g.table && g.hostSeat);
+    const n = EC.SEATS.filter(w => (g.roster || {})[w]).length;
+    const detail = lobby ? `Classic · Lobby · ${n} player${n === 1 ? '' : 's'} seated`
+      : !cl && waiting ? (g.table ? 'Looking for the game' : 'Waiting for the host’s invite')
+      : cl ? `Classic · Round ${s.round} · ` + s.seats.map(w => EC.points(s.P[w])).join('–') + ' pts'
+      : `Turn ${s.turnNo} · ${E.points(s.P.A)}–${E.points(s.P.B)} pts`;
+    const mode = g.role === 'local' ? 'One device' : g.table ? 'Table' : NEAR.has(g.gid) ? 'Nearby' : 'Online';
+    const e = {id:g.gid, title, detail, mode, at:g.updated || g.created || 0};
+    if (s && (mode === 'Online' || mode === 'Nearby') && g.mySeat && !waiting){ const a = P.engOf(g).actor(s);
+      if (a && !(g.oneSeat && g.oneSeat === g.mySeat)) e.turn = !g.oneSeat && a === g.mySeat; }
+    out.push(e);
+  }
+  return out.sort((a, b) => b.at - a.at).slice(0, 20);
+}
+function tellOngoing(gs){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op:'ongoing', list:ongoingList(gs)}); } catch (_){} }
+let tellTimer = 0;
+function soonTell(){ clearTimeout(tellTimer); tellTimer = setTimeout(() => tellOngoing(games), 250); }
+// The app opens one of them: as its Open button in Your games does, from whatever is showing.
+window.__openSaved = id => {
+  if (!games[id]) return false;
+  ui.sheet = null; ui.pending = null;
+  if (G && G.gid === id && !ui.home){ render(); return true; }
+  if (G && !ui.home) goHome();
+  openGame(id); return true;
+};
 function saveStore(){ if (G && (S || CL())){ G.updated = Date.now(); summarize(G, S || undefined); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
 function decorate(N){ N.names = Object.assign({}, G.names); return N; }
 function makeGame(o){ const gid = o.gid || P.newGid();
@@ -3787,7 +3877,8 @@ function fromLink(){
   } catch (e){ return null; }
 }
 { const linked = fromLink(); if (linked){ openGame(linked); toastNow('Catching up', 'Fetching every move of game ' + linked + ' over the internet. You can play from here; your other copy catches up next time it opens.'); prefs.seen.primer = 1; savePrefs(); } else {
-  const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur && !NEAR.on){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }   // in the app the tutorial opens with the first game, so it doesn't cover ‹ All games
+  const o = new URLSearchParams(location.search).get('open'), cur = o && games[o] ? o : LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur && !NEAR.on){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } }
+  tellOngoing(games); }   // in the app the tutorial opens with the first game, so it doesn't cover ‹ All games
 }
 /*@@UI-END@@*/
 </script>

@@ -29,6 +29,16 @@ games, rematch, offline PWA, and ntfy push alerts when it's your turn.
 
 Everything the brief and follow-up requests asked for is built, published and passing tests. No known open bugs.
 
+2026-12-29: Pocket Table layout (games-ios `docs/LAYOUT.md`). On an iPhone Duo the clock corner (`--sbox-r`/`--sbox-h`) is kept
+clear: the top bar's right padding, a `.head` block (banners, and on a phone the rival's vault or the classic rivals) padded by
+`--cr` with a min-height so what follows starts below the corner, sheets/choices/gate/recap pushed below it when they reach it.
+A corner on the left (`--sbox-l`, none today) is kept clear the same way (`--cl`). From 760px wide the column is 720, from 900
+the board is two columns (`wide()` in render: gems, patrons and rivals left; shelf, your vault and coach right; `.pg-a`/`.pg-b`)
+and the home screen two columns (`.hl`/`.hr`, Your games left). Under 760 tall (the open Duo) the duel's patrons sit beside the
+gems (`.trow`) and a Classic table's rivals two to a row, so only the coach is below the turn bar there. The app's list of
+games in progress: `ongoingList`/`tellOngoing` (posts `op:'ongoing'` at start and 250 ms after each save), `?applist=1` (posts and
+stops at the top of the UI block), `window.__openSaved(id)`, `?open=<id>` at load.
+
 2026-12-21: one order of moves, switching online/nearby, and the table device (branch `classic-table`, not published yet).
 - **`SYNC`** (master `games-ios/nearby/sync.js`, copied in with `NEAR` by `tools/near_copy.py`): every device reads the game's
   log in the same order, its own moves included, and the first move that fits a place counts. A move made here that lost
