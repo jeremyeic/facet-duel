@@ -7,10 +7,11 @@ the app, and spies on what it writes, connects, plays and registers. test/mock_r
 Covers:
   * canDelete: true on every list the page tells the app
   * window.__deleteSaved: a one-device duel and a table device (from home), a hosted nearby duel and a one-device Classic
-    table (open: the page goes home first; the nearby game is closed as a host and its marks go), an unknown code (false)
+    table (open: the page goes home first; the nearby game is closed as a host and its marks go), a game while another one
+    is open (that one stays open, untouched), an unknown code (false)
   * ?appdelete=<id>: a Classic lobby online and a Classic lobby nearby. The list is told once, nothing else changes in
     storage (the other games byte for byte), nothing connects, sounds, registers or draws; the end is the same as the ✕ in
-    Your games and its confirm
+    Your games and its confirm; the game that was open last (facet.cur) deleted this way, the next load goes home
   * ?applist=1 writes nothing; on the website (no bridge) ?appdelete is ignored and the page loads as before
 
 Usage: <venv>/bin/python test/app.py      (test/e2e.py runs it too)
@@ -156,6 +157,17 @@ with sync_playwright() as pw:
             A.wait_for_timeout(1300)
             s = storage(A)
             ok(made[k] not in json.loads(s['near.gids']) and made[k] not in json.loads(s['near.hosts']) and made['cnear'] in json.loads(s['near.gids']), f'near: its nearby marks are gone, the others stay ({s["near.gids"]})')
+    # ----- __deleteSaved while another game is open (the usual case in the app): that one stays as it was
+    tap(A, 'kind', k='d'); tap(A, 'local'); x = js(A, 'return G.gid'); A.wait_for_timeout(200); home(A)
+    y = made['cnear']; tap(A, 'gopen', g=y); ok(until(A, f'window.__FD.G && window.__FD.G.gid === "{y}" && !window.__FD.ui.home'), 'another game open (a nearby Classic lobby)')
+    A.wait_for_timeout(600); A.evaluate("() => { window.__sent.length = 0; }"); y0 = json.loads(storage(A)['facet.games'])[y]
+    ok(A.evaluate('id => window.__deleteSaved(id)', x) is True, 'deleted while another game is open')
+    A.wait_for_timeout(400); s = storage(A)
+    ok(js(A, 'return G && G.gid === arg && !ui.home', y) and json.loads(s['facet.cur']) == y, 'the open game stays open')
+    ok(x not in json.loads(s['facet.games']) and json.dumps(json.loads(s['facet.games'])[y]) == json.dumps(y0), 'the deleted one is gone, the open one is stored as it was')
+    ok(not sent(A, 'close', 'nearby'), f'the open nearby game is not closed ({sent(A, "close")})')
+    ok(len(lists(A)) == 1 and x not in last_ids(A) and y in last_ids(A), f'the list is told once without it ({[[e["id"] for e in m["list"]] for m in lists(A)]})')
+    home(A)
     ok(not A.errs, f'no page errors on the live page {A.errs[:3]}')
 
     # ----- ?appdelete: one game out, nothing else touched
@@ -189,6 +201,14 @@ with sync_playwright() as pw:
         ok(all(json.loads(c.get(x) or '[]') == na[x] for x in na), f'{k}: and so do the nearby marks ({c.get("near.gids")}, {c.get("near.hosts")})')
         ok(not C.errs, f'{k}: no page errors with the ✕ {C.errs[:3]}')
         B.context.close(); C.context.close()
+
+    # ----- ?appdelete for the game that was open when the page closed (its code in facet.cur): the next load goes home
+    B = device(browser, 'B'); seed(B, dict(snap, **{'facet.cur': json.dumps(made['clobby'])}))
+    B.goto(PAGE + '?appdelete=' + made['clobby']); B.wait_for_timeout(1000)
+    ok(made['clobby'] not in json.loads(storage(B)['facet.games']), 'the last open game: deleted')
+    B.goto(PAGE); B.wait_for_function('window.__FD')
+    ok(js(B, 'return ui.home && !G && !games[arg]', made['clobby']) and B.errs == ['appdelete: the list is told, nothing else runs'], f'the next load opens home, without errors ({B.errs})')
+    B.context.close()
 
     # ----- ?appdelete for a code it doesn't have: the list is still told once, nothing written
     B = device(browser, 'B'); seed(B, snap); B.evaluate('() => { window.__spy.set.length = 0; }')
