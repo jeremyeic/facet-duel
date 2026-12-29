@@ -1,5 +1,5 @@
 // Facet Duel service worker. Pages: network first (so updates arrive), everything else: cache first.
-const CACHE = 'facet-20261229-0923-2d77d64d';
+const CACHE = 'facet-20261229-1110-ea4fd42f';
 const LIB = 'https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {

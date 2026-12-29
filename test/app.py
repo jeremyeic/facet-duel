@@ -12,7 +12,10 @@ Covers:
   * ?appdelete=<id>: a Classic lobby online and a Classic lobby nearby. The list is told once, nothing else changes in
     storage (the other games byte for byte), nothing connects, sounds, registers or draws; the end is the same as the ✕ in
     Your games and its confirm; the game that was open last (facet.cur) deleted this way, the next load goes home
-  * ?applist=1 writes nothing; on the website (no bridge) ?appdelete is ignored and the page loads as before
+  * one name for every game (section 6): window.__appPlayer's name cleaned as the name box does and saved, used when
+    hosting a duel or a Classic table; the appplayer event (the box changes, a game already open keeps its names); a name
+    typed in the box goes to the app ({op:'name'}), not the other player's; a saved name goes to it once while it has none
+  * ?applist=1 writes nothing and tells no name; on the website (no bridge) ?appdelete and __appPlayer are ignored
 
 Usage: <venv>/bin/python test/app.py      (test/e2e.py runs it too)
 """
@@ -67,10 +70,12 @@ BRIDGE = r'''
 '''
 
 errors = []
-def device(browser, name, app=True):
+def device(browser, name, app=True, player=''):
+    """A device; app: with the app's bridges; player: the app's name for every game (window.__appPlayer), None for none."""
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
     ctx.add_init_script(SPY)
     if app: ctx.add_init_script(BRIDGE)
+    if player is not None: ctx.add_init_script('window.__appPlayer = {name: %s};' % json.dumps(player))
     ctx.route('**/*', lambda r: r.abort() if any(h in r.request.url for h in ('fonts.googleapis', 'fonts.gstatic', 'jsdelivr')) else r.continue_())
     pg = ctx.new_page()
     pg.errs = []
@@ -86,6 +91,7 @@ def tap(pg, act, **d):
 def sent(pg, op=None, bridge=None):
     return [m[1] for m in pg.evaluate('window.__sent || []') if (op is None or m[1].get('op') == op) and (bridge is None or m[0] == bridge)]
 def lists(pg): return sent(pg, 'ongoing', 'app')
+def names(pg): return [m.get('name') for m in sent(pg, 'name', 'app')]
 def last_ids(pg):
     L = lists(pg); return [e['id'] for e in L[-1]['list']] if L else None
 def storage(pg):
@@ -222,14 +228,39 @@ with sync_playwright() as pw:
     spy = B.evaluate('window.__spy')
     ok(len(lists(B)) == 1 and lists(B)[0].get('canDelete') is True and len(lists(B)[0]['list']) == 3, '?applist=1 tells the list once, with canDelete')
     ok(storage(B) == snap and not spy['set'] and not spy['del'], f'?applist=1 writes nothing ({spy["set"]})')
+    ok(not names(B) and json.loads(snap['facet.name']) == 'Ann', '?applist=1 doesn\'t tell the saved name')
     ok(spy['ws'] == 0 and not spy['fetch'] and spy['sw'] == 0 and spy['audio'] == 0, f'?applist=1 connects to nothing ({spy})')
     B.context.close()
 
+    # ----- one name for every game (games-ios docs/LAYOUT.md section 6)
+    N = device(browser, 'N', player=''); seed(N, snap); N.goto(PAGE); N.wait_for_function('window.__FD'); N.wait_for_timeout(300)
+    ok(names(N) == ['Ann'], f'the app has no name: the saved one goes to it once ({names(N)})')
+    N.context.close()
+    N = device(browser, 'N', player='Jos\u00e9 Luis'); seed(N, snap); N.goto(PAGE); N.wait_for_function('window.__FD')
+    ok(N.input_value('#myname') == 'Jose Lui' and json.loads(storage(N)['facet.name']) == 'Jose Lui', f'the app\'s name, cleaned and shortened as the box does it, is the name here and saved ({N.input_value("#myname")})')
+    ok(not names(N), f'nothing told back ({names(N)})')
+    tap(N, 'kind', k='d'); tap(N, 'hostnet'); ok(js(N, 'return G.names[G.mySeat]') == 'Jose Lui', 'a game hosted now has it')
+    N.evaluate("() => { window.__appPlayer = {name:'Bo'}; dispatchEvent(new Event('appplayer')); }")
+    ok(js(N, 'return G.names[G.mySeat]') == 'Jose Lui' and json.loads(storage(N)['facet.name']) == 'Bo', 'appplayer during a game: saved at once, the game keeps its names')
+    home(N); ok(N.input_value('#myname') == 'Bo', 'and the box shows it at home')
+    N.evaluate("() => { window.__appPlayer = {name:'Cyd'}; dispatchEvent(new Event('appplayer')); }")
+    ok(N.input_value('#myname') == 'Cyd' and json.loads(storage(N)['facet.name']) == 'Cyd', 'appplayer at home: the box changes')
+    tap(N, 'kind', k='c'); tap(N, 'hostnet'); ok(js(N, 'return G.me') == 'Cyd' and js(N, 'return G.names[G.mySeat]') == 'Cyd', 'a Classic table hosted now has it'); home(N)
+    ok(not names(N), f'still nothing told back ({names(N)})')
+    N.fill('#myname', 'Zo\u00eb'); N.locator('#myname').blur(); N.wait_for_timeout(200)
+    ok(names(N) == ['Zoe'] and json.loads(storage(N)['facet.name']) == 'Zoe', f'a name typed in the box goes to the app, cleaned as saved ({names(N)})')
+    tap(N, 'kind', k='d'); N.evaluate("() => { const e = document.getElementById('name2'); e.value = 'Other'; e.dispatchEvent(new Event('change', {bubbles:true})); }"); tap(N, 'kind', k='c')
+    ok(names(N) == ['Zoe'] and json.loads(storage(N)['facet.name2']) == 'Other', f'the other player\'s name on one device isn\'t told ({names(N)})')
+    N.evaluate("() => { window.__appPlayer = {name:'Zoe'}; dispatchEvent(new Event('appplayer')); }"); N.wait_for_timeout(200)
+    ok(names(N) == ['Zoe'] and not N.errs, f'the app\'s answer changes nothing ({names(N)}, {N.errs[:2]})')
+    N.context.close()
+
     # ----- the website: no bridge, ?appdelete is ignored and the page works as before
-    W = device(browser, 'W', app=False); seed(W, snap)
+    W = device(browser, 'W', app=False, player='Web'); seed(W, snap)
     W.goto(PAGE + '?appdelete=' + made['online']); W.wait_for_function('window.__FD')
     ok(W.evaluate('id => !!window.__FD.games[id]', made['online']) and made['online'] in json.loads(storage(W)['facet.games']), 'website: ?appdelete deletes nothing')
     ok(W.evaluate('window.__spy.sw') == 1, 'website: the page starts as before (its service worker is registered: the spy works)')
+    ok(W.input_value('#myname') == 'Ann' and json.loads(storage(W)['facet.name']) == 'Ann', 'website: a __appPlayer without the app changes no name')
     ok(not W.errs, f'website: no page errors {W.errs[:3]}')
     W.context.close()
 

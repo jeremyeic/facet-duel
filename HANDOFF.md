@@ -43,6 +43,10 @@ Deleting from the app's list (LAYOUT.md section 4): every `ongoing` post says `c
 `?appdelete=<id>` (only with the app bridge) takes the game out of `facet.games` and drops its NEAR marks (what SYNC's tick
 would do), posts the list once and stops like `?applist=1`. Test: `test/app.py` (also run by `test/e2e.py`). The app's sound
 settings (section 5) need nothing here: the only sound is SND's chirps, hidden in the app.
+One name for every game (section 6): in the app, `window.__appPlayer.name` (cleaned by `P.cleanName`, as the name box) is
+`myName` and saved as `facet.name`; the `appplayer` event updates it and the box (games already started keep their names);
+`saveName()` posts `{op:'name'}` when the box changed it (in the app also on the box's change event); a saved name is posted
+once at start while the app's name is empty. Not in `?applist`/`?appdelete` loads (they stop before).
 
 2026-12-21: one order of moves, switching online/nearby, and the table device (branch `classic-table`, not published yet).
 - **`SYNC`** (master `games-ios/nearby/sync.js`, copied in with `NEAR` by `tools/near_copy.py`): every device reads the game's
