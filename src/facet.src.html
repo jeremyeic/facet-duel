@@ -1910,9 +1910,14 @@ const SYNC = (() => {
 {
 // Pocket Table lists every game in progress on its home page: ?applist=1 only tells it, then stops (no connecting,
 // no sound, nothing written). On the website there's no app to tell.
-if (/[?&]applist=1/.test(location.search)){
+// ?appdelete=<id>: the app deletes one of them while this page isn't open. The game goes out of the saved games as the ✕
+// in Your games takes it out, and its nearby marks as SYNC's tick would drop them (no tick runs here); the new list is
+// told and the page stops the same way. Only in the app: on the website ?appdelete is ignored.
+const APPDEL = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app ? new URLSearchParams(location.search).get('appdelete') : null;
+if (/[?&]applist=1/.test(location.search) || APPDEL){
   let gs = {}; try { gs = JSON.parse(localStorage.getItem('facet.games') || '{}') || {}; } catch (_){}
-  tellOngoing(gs); throw new Error('applist: the list is told, nothing else runs');
+  if (APPDEL && gs[APPDEL]){ delete gs[APPDEL]; try { localStorage.setItem('facet.games', JSON.stringify(gs)); } catch (_){} NEAR.keep(x => x !== APPDEL); }
+  tellOngoing(gs); throw new Error((APPDEL ? 'appdelete' : 'applist') + ': the list is told, nothing else runs');
 }
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3280,7 +3285,7 @@ function ongoingList(gs){
   }
   return out.sort((a, b) => b.at - a.at).slice(0, 20);
 }
-function tellOngoing(gs){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op:'ongoing', list:ongoingList(gs)}); } catch (_){} }
+function tellOngoing(gs){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op:'ongoing', list:ongoingList(gs), canDelete:true}); } catch (_){} }
 let tellTimer = 0;
 function soonTell(){ clearTimeout(tellTimer); tellTimer = setTimeout(() => tellOngoing(games), 250); }
 // The app opens one of them: as its Open button in Your games does, from whatever is showing.
@@ -3290,6 +3295,16 @@ window.__openSaved = id => {
   if (G && G.gid === id && !ui.home){ render(); return true; }
   if (G && !ui.home) goHome();
   openGame(id); return true;
+};
+// Deleting a saved game: the ✕ in Your games (duels and Classic tables alike), and the app's Delete. SYNC's tick then drops
+// its nearby marks, as for any game this device no longer has.
+function deleteGame(id){ delete games[id]; delete LOOK[id]; if (G && G.gid === id) goHome(); else { LS.set('games', games); render(); } }
+// The app deletes one (games-ios docs/LAYOUT.md section 4): as Delete in Your games does, without asking again (the app has
+// asked). The game open here goes home first; at home a sheet that was open closes, as it would for the ✕.
+window.__deleteSaved = id => {
+  if (!games[id]) return false;
+  if (ui.home){ ui.sheet = null; ui.pending = null; }
+  deleteGame(id); clearTimeout(tellTimer); tellOngoing(games); return true;
 };
 function saveStore(){ if (G && (S || CL())){ G.updated = Date.now(); summarize(G, S || undefined); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
 function decorate(N){ N.names = Object.assign({}, G.names); return N; }
@@ -3762,7 +3777,7 @@ document.addEventListener('click', ev => {
       if (prefs.coach && !prefs.seen.primer){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } break; }
     case 'gopen': openGame(d.g); break;
     case 'gdel': if (!games[d.g]) break;
-      ui.pending = () => { delete games[d.g]; delete LOOK[d.g]; if (G && G.gid === d.g) goHome(); else { LS.set('games', games); render(); } };
+      ui.pending = () => deleteGame(d.g);
       openSheet({k:'confirm', title:'Delete this game?', text:`${esc(gameTitle(games[d.g]))} (code ${d.g}) will be removed from this phone.`, ok:'Delete'}); break;
     // ----- linking
     case 'tnet': if (!isNet() || NEAR.has(G.gid)) break; G.net.internet = !G.net.internet;

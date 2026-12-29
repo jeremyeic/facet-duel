@@ -17,6 +17,7 @@ Covers:
     back only what it may; two devices moving at once; rematches asked for at the same moment; Remove in the lobby
   * sound: a 4-player classic table set up by sound in a simulated room (Air below): chirps take time, a phone hears
     nothing while it chirps, and two chirps that overlap are both lost. Every phone must get a seat and start.
+  * Pocket Table: the list of games in progress and deleting from it (test/app.py, run at the end)
 
 LIVE=https://jeremyeic.github.io/facet-duel/ runs the online sections (duel, classic online, alerts) against the
 published site and the real game relay.
@@ -669,6 +670,13 @@ with sync_playwright() as pw:
     browser.close()
 
 srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
+
+# ===== 10. Pocket Table's list of games in progress and deleting from it: test/app.py (it also runs on its own) =====
+if not LIVE:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'test', 'app.py')], capture_output=True, text=True)
+    print(r.stdout.strip()[-4000:])
+    if r.returncode: print(r.stderr.strip()[-2000:])
+    ok(r.returncode == 0, 'Pocket Table: the list of games in progress and deleting from it (test/app.py)')
 for e in errors[:20]: print('ERROR', e)
 ok(not errors, f'no page errors ({len(errors)})')
 print(f'e2e: {fails} failure(s)')

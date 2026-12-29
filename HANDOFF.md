@@ -38,6 +38,11 @@ and the home screen two columns (`.hl`/`.hr`, Your games left). Under 760 tall (
 gems (`.trow`) and a Classic table's rivals two to a row, so only the coach is below the turn bar there. The app's list of
 games in progress: `ongoingList`/`tellOngoing` (posts `op:'ongoing'` at start and 250 ms after each save), `?applist=1` (posts and
 stops at the top of the UI block), `window.__openSaved(id)`, `?open=<id>` at load.
+Deleting from the app's list (LAYOUT.md section 4): every `ongoing` post says `canDelete:true`; `window.__deleteSaved(id)` runs
+`deleteGame(id)`, the same function as the ✕ in Your games (the game open goes home first), and posts the list at once;
+`?appdelete=<id>` (only with the app bridge) takes the game out of `facet.games` and drops its NEAR marks (what SYNC's tick
+would do), posts the list once and stops like `?applist=1`. Test: `test/app.py` (also run by `test/e2e.py`). The app's sound
+settings (section 5) need nothing here: the only sound is SND's chirps, hidden in the app.
 
 2026-12-21: one order of moves, switching online/nearby, and the table device (branch `classic-table`, not published yet).
 - **`SYNC`** (master `games-ios/nearby/sync.js`, copied in with `NEAR` by `tools/near_copy.py`): every device reads the game's
