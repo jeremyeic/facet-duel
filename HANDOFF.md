@@ -48,6 +48,15 @@ One name for every game (section 6): in the app, `window.__appPlayer.name` (clea
 `saveName()` posts `{op:'name'}` when the box changed it (in the app also on the box's change event); a saved name is posted
 once at start while the app's name is empty. Not in `?applist`/`?appdelete` loads (they stop before).
 
+2026-12-29: Report a problem (games-ios `docs/LAYOUT.md` section 7). The shared `REPORT` block sits between `/*@@REPORT-BEGIN@@*/`
+and `/*@@REPORT-END@@*/` before the UI (never edit it by hand: `games-ios/tools/report_copy.py`). `REPORT.setup` after `ui`:
+`state()` is the open game's record `G` (duel or Classic, its lobby too), which screen (home, lobby, duel, classic, table) and
+sheet, `ui.kind`, the state check, the prefs without the alert key (`reportGame`: the record's alert keys, `alert` and `sentA`,
+only say 'set'). The button: home (next to How to play · Rules), the menu,
+the table device's menu, and the Classic lobby (under its panel: it has no menu). `case 'report'` closes the sheet first. No
+capture-phase listeners in the game. In the app the tutorial that opens with the first game (`nearPrimer`) waits while the
+report sheet is up. Test: `test/report.py` (also run by `test/e2e.py`, not with LIVE).
+
 2026-12-21: one order of moves, switching online/nearby, and the table device (branch `classic-table`, not published yet).
 - **`SYNC`** (master `games-ios/nearby/sync.js`, copied in with `NEAR` by `tools/near_copy.py`): every device reads the game's
   log in the same order, its own moves included, and the first move that fits a place counts. A move made here that lost

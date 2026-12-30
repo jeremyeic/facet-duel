@@ -18,6 +18,8 @@ Covers:
   * sound: a 4-player classic table set up by sound in a simulated room (Air below): chirps take time, a phone hears
     nothing while it chirps, and two chirps that overlap are both lost. Every phone must get a seat and start.
   * Pocket Table: the list of games in progress and deleting from it (test/app.py, run at the end)
+  * Report a problem: from home, the menus (duel, Classic, a table device), the Classic lobby, and in the app
+    (test/report.py, run at the end; never with LIVE: it would send test reports to the real relay)
 
 LIVE=https://jeremyeic.github.io/facet-duel/ runs the online sections (duel, classic online, alerts) against the
 published site and the real game relay.
@@ -677,6 +679,12 @@ if not LIVE:
     print(r.stdout.strip()[-4000:])
     if r.returncode: print(r.stderr.strip()[-2000:])
     ok(r.returncode == 0, 'Pocket Table: the list of games in progress and deleting from it (test/app.py)')
+# ===== 11. Report a problem: test/report.py (it also runs on its own) =====
+if not LIVE:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'test', 'report.py')], capture_output=True, text=True)
+    print(r.stdout.strip()[-4000:])
+    if r.returncode: print(r.stderr.strip()[-2000:])
+    ok(r.returncode == 0, 'Report a problem (test/report.py)')
 for e in errors[:20]: print('ERROR', e)
 ok(not errors, f'no page errors ({len(errors)})')
 print(f'e2e: {fails} failure(s)')
